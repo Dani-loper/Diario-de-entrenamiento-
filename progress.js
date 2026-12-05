@@ -361,7 +361,7 @@ function deloadSignal() {
   }
   const perfMean = perf.length >= 3 ? mean(perf) : null;
   // 2) Caídas dentro de la sesión
-  const dropSessions = recent.filter((s) => s.exercises.some((e) => e.sets.some((_, j) => (setDrop(e.sets, j) ?? 0) >= db.settings.dropWarn))).length;
+  const dropSessions = recent.filter((s) => s.exercises.some((e) => e.sets.some((_, j) => (setDrop(e.sets, j, e.exerciseId) ?? 0) >= db.settings.dropWarn))).length;
   // 3) Semanas cerradas seguidas con carga normal
   let streak = 0;
   for (let k = sets.length - 1; k >= 0; k--) { if (typical && sets[k] >= typical * 0.7) streak++; else break; }

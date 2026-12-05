@@ -17,7 +17,7 @@ const roundStep = (w, step = plateStep()) => Math.round(w / step) * step;
 
 // Mejor 1RM estimado de las series efectivas de una entrada (solo series hechas si onlyDone).
 function entryE1(entry, onlyDone) {
-  return maxOf(entry.sets.filter((x) => isWork(x) && (!onlyDone || x.done)).map(e1rm));
+  return maxOf(entry.sets.filter((x) => isWork(x) && (!onlyDone || x.done)).map((x) => e1rm(x, entry.exerciseId)));
 }
 function suggestFor(s, i, j) {
   const ex = s.exercises[i], def = exById(ex.exerciseId), set = ex.sets[j];
@@ -33,7 +33,7 @@ function suggestFor(s, i, j) {
     if (ps?.reps) { reps = ps.reps; rir = rirOf(ps); from = 'anterior'; }
   }
   if (!reps || reps > 12) return null;
-  const pct = pct1rm({ reps, rir: rir ?? 0 }); if (!pct) return null;
+  const pct = pct1rm({ reps, rir: rir ?? 0 }, ex.exerciseId); if (!pct) return null;
   // Referencia de fuerza
   let e1 = entryE1(ex, true), src = 'hoy';
   if (!e1 && prev) { e1 = entryE1(prev.entry); src = prev.sess.date; }

@@ -16,7 +16,7 @@ const shortDate = (iso, year = false) => new Date(iso + 'T12:00').toLocaleDateSt
 // Mejor serie (según la métrica del ejercicio) de cada sesión, en orden cronológico.
 function bestSetsByDate(def, hist) {
   const m = METRIC[def.mode] || METRIC.wr;
-  const val = (s) => m.best([s]);
+  const val = (s) => m.best([s], def.id);
   const out = [];
   for (const h of [...hist].reverse()) {
     let best = null;

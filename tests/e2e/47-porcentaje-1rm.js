@@ -30,7 +30,8 @@ const assert = (c, m) => { if (!c) { console.log('FAIL:', m); process.exitCode =
   // ---- Serie: objetivo por % ----
   await p.goto('http://localhost:8123/#/session/hoy'); await p.waitForSelector('[data-ex="0"]');
   await p.click('[data-action=set-menu][data-i="0"][data-j="1"]');
-  await p.click('.pct-box summary');
+  await p.click('.pct-box summary b');
+  await p.click('[data-action=pick-mode][data-m=pct]');
   await p.fill('#pct-in', '80');
   await p.selectOption('#pct-rir', '2');
   const outTxt = await p.textContent('#pct-out');

@@ -30,18 +30,20 @@ function refE1RM(exerciseId) {
 // que suelen usar los programas por porcentajes) o, si no hay, el estimado. Lo usan las tablas, el objetivo por %1RM de
 // una serie y la tabla de cargas.
 function refOneRM(exerciseId) {
-  const man = exById(exerciseId)?.ref1rm;
+  const def = exById(exerciseId), man = def?.ref1rm, test = def?.rmTests?.['1'];
   if (man?.v) return { v: man.v, manual: true, d: man.d };
+  if (test?.v) return { v: test.v, manual: true, tested: true, d: test.d }; // 1RM probado (pruebas de RM)
   const v = refE1RM(exerciseId);
   return v ? { v, manual: false } : null;
 }
-// Repeticiones que corresponden a un %1RM dejando un RIR, según la tabla RTS (80 % a RIR 2 → ≈ 6).
-function repsForPct(pct, rir = 0) {
-  let k = 0;
-  RTS.forEach((p, i) => { if (Math.abs(p - pct) < Math.abs(RTS[k] - pct)) k = i; });
-  return Math.round(k / 2 + 1 - rir);
+// Repeticiones que corresponden a un %1RM dejando un RIR, con la tabla del ejercicio (personal o general):
+// con la general, 80 % a RIR 2 → ≈ 6.
+function repsForPct(pct, rir = 0, exId) {
+  let best = 1, d = Infinity;
+  for (let t = 1; t <= 15.5; t += 0.5) { const p = pctAt(t, exId); if (p != null && Math.abs(p - pct) < d) { d = Math.abs(p - pct); best = t; } }
+  return Math.round(best - rir);
 }
-const tplSetPct = (ts) => ts.pct != null ? ts.pct : (ts.type !== 'C' && ts.rir != null ? pct1rm({ reps: (parseRepsRange(ts.reps) || [])[0], rir: ts.rir }) : null);
+const tplSetPct = (ts, exId) => ts.pct != null ? ts.pct : (ts.type !== 'C' && ts.rir != null ? pct1rm({ reps: (parseRepsRange(ts.reps) || [])[0], rir: ts.rir }, exId) : null);
 
 function exerciseFromTemplate(te) {
   let def = db.exercises.find((e) => norm(e.name) === norm(te.name));
@@ -62,7 +64,7 @@ function loadTemplateInto(sess, tpl) {
     const e1 = def.mode === 'wr' ? refOneRM(def.id)?.v : null;
     const sets = te.sets.map((ts) => {
       const [lo] = parseRepsRange(ts.reps) || [null];
-      const pct = def.mode === 'wr' ? tplSetPct(ts) : null;
+      const pct = def.mode === 'wr' ? tplSetPct(ts, def.id) : null;
       const w = pct && e1 ? roundStep((e1 * pct) / 100) : null; // redondeado a los discos de Ajustes
       if (def.mode === 'wr' && pct && !e1 && !missing.includes(def.name)) missing.push(def.name);
       const set = { type: ts.type === 'C' ? 'C' : 'E', w, reps: null, rpe: null, rir: ts.rir ?? null, done: false,

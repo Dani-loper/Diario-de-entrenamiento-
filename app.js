@@ -341,11 +341,11 @@ const sortedSessions = () => {
 };
 
 /* ---------- Cálculos ---------- */
-// 1RM estimado (Epley), corrigiendo por repeticiones en reserva si hay RPE.
-// 1RM estimado = peso / %1RM de la tabla RTS (reps 1-12, RIR 0-3,5). Fuera de rango no se calcula.
-function e1rm(set) {
+// 1RM estimado = peso / %1RM (reps 1-12, RIR 0-3,5), con la tabla personal del ejercicio si la tiene o la tabla
+// general RTS. Fuera de rango no se calcula.
+function e1rm(set, exId) {
   if (!set.w || !set.reps) return null;
-  const p = pct1rm(set);
+  const p = pct1rm(set, exId);
   return p ? set.w / (p / 100) : null;
 }
 // Serie efectiva: no es calentamiento y, si viene de una tabla (tiene objetivo), ya está confirmada con ✓.
@@ -450,7 +450,7 @@ function backPillHTML(r) {
 /* ---------- Métricas por tipo de ejercicio ---------- */
 const maxOf = (arr) => { const v = arr.filter((x) => x != null && x > 0); return v.length ? Math.max(...v) : null; };
 const METRIC = {
-  wr: { label: '1RM est.', unit: 'kg', best: (sets) => maxOf(sets.map(e1rm)), vol: (s) => (s.w || 0) * (s.reps || 0), volUnit: 'kg' },
+  wr: { label: '1RM est.', unit: 'kg', best: (sets, exId) => maxOf(sets.map((s) => e1rm(s, exId))), vol: (s) => (s.w || 0) * (s.reps || 0), volUnit: 'kg' },
   bw: { label: 'Máx. reps', unit: 'reps', best: (sets) => maxOf(sets.map((s) => s.reps)), vol: (s) => s.reps || 0, volUnit: 'reps' },
   time: { label: 'Mejor tiempo', unit: 's', best: (sets) => maxOf(sets.map((s) => s.time)), vol: (s) => s.time || 0, volUnit: 's' },
   dist: { label: 'Mejor distancia', unit: 'm', best: (sets) => maxOf(sets.map((s) => s.dist)), vol: (s) => s.dist || 0, volUnit: 'm' },
@@ -460,7 +460,7 @@ function entryStats(entry) {
   const m = METRIC[mode] || METRIC.wr;
   const work = entry.sets.filter(isWork);
   return {
-    mode, m, best: m.best(work), vol: work.reduce((a, s) => a + m.vol(s), 0), sets: work.length,
+    mode, m, best: m.best(work, entry.exerciseId), vol: work.reduce((a, s) => a + m.vol(s), 0), sets: work.length,
     topW: maxOf(work.map((s) => s.w)), reps: work.reduce((a, s) => a + (s.reps || 0), 0),
   };
 }
@@ -493,14 +493,14 @@ function rpeRirMismatch(set) {
  * 2 repeticiones con cargas de 6-10) que una anterior, aunque llega con más fatiga, lo más probable es que en la anterior
  * quedaran más repeticiones de las anotadas. Solo compara series con RIR (o RPE) anotado y dentro de la tabla RTS. */
 const RIR_JUMP = 5;
-function rirCheck(sets, j) {
+function rirCheck(sets, j, exId) {
   const cur = sets[j];
   if (!isWork(cur) || rirOf(cur) == null) return null;
-  const now = e1rm(cur); if (!now) return null;
+  const now = e1rm(cur, exId); if (!now) return null;
   let worst = null;
   sets.slice(0, j).forEach((x, k) => {
     if (!isWork(x) || rirOf(x) == null) return;
-    const e = e1rm(x); if (!e) return;
+    const e = e1rm(x, exId); if (!e) return;
     const jump = (now / e - 1) * 100;
     if (jump >= RIR_JUMP && (!worst || jump > worst.jump)) worst = { k, jump, set: x };
   });
@@ -508,16 +508,16 @@ function rirCheck(sets, j) {
   // RIR con el que la serie anterior daría el mismo 1RM que esta (el más cercano de la tabla).
   let implied = null, diff = Infinity;
   for (let r = 0; r <= 10; r++) {
-    const p = RTS[(worst.set.reps + r - 1) * 2]; if (p == null) break;
+    const p = worst.set.reps + r <= 15.5 ? pctAt(worst.set.reps + r, exId) : null; if (p == null) break;
     const d = Math.abs(worst.set.w / (p / 100) - now); if (d < diff) { diff = d; implied = r; }
   }
   return { ...worst, implied: implied != null && implied > rirOf(worst.set) ? implied : null };
 }
-function setDrop(sets, j) {
+function setDrop(sets, j, exId) {
   const cur = sets[j];
   if (!isWork(cur)) return null;
-  const now = e1rm(cur);
-  const prev = maxOf(sets.slice(0, j).filter(isWork).map(e1rm));
+  const now = e1rm(cur, exId);
+  const prev = maxOf(sets.slice(0, j).filter(isWork).map((x) => e1rm(x, exId)));
   if (!now || !prev) return null;
   return ((prev - now) / prev) * 100;
 }
@@ -527,7 +527,7 @@ function sessionFatigue(s) {
   for (const e of s.exercises) {
     e.sets.forEach((x, j) => {
       if (!isWork(x)) return;
-      const d = setDrop(e.sets, j); if (d != null) drops.push(d);
+      const d = setDrop(e.sets, j, e.exerciseId); if (d != null) drops.push(d);
       if (x.type === 'F' || x.rir === 0 || (x.rpe && x.rpe >= 9.5)) nearFail++;
     });
   }
@@ -670,11 +670,48 @@ const RTS = [100, 97.8, 95.5, 93.9, 92.2, 90.7, 89.2, 87.8, 86.3, 85.0, 83.7, 82
 // Botón ⓘ usable dentro del propio glosario (no consulta GLOSSARY, que aún no existe al definirse).
 const infoBtn = (k) => `<button class="info" data-action="info" data-k="${k}" aria-label="Más información">i</button>`;
 const rirOf = (set) => set.rir != null ? set.rir : set.rpe ? Math.max(0, 10 - set.rpe) : null;
-function pct1rm(set) {
+function pct1rm(set, exId) {
   const reps = set.reps, rir = rirOf(set) ?? 0; // sin RPE/RIR se asume serie al fallo
   if (!reps || reps < 1 || reps > 12 || !Number.isInteger(reps) || rir > 3.5 || (rir * 2) % 1) return null;
-  return RTS[(reps + rir - 1) * 2] ?? null;
+  return pctAt(reps + rir, exId);
 }
+/* ---------- Tabla personal de RM ----------
+ * Cada ejercicio puede guardar pruebas de RM reales (def.rmTests = { '1': { v, d }, '4': { v, d }, … }: kg y fecha).
+ * Con al menos una prueba de más de 1 repetición, ese ejercicio usa su curva personal: % del 1RM según las repeticiones
+ * al fallo (reps + RIR; RPE 9 = 1 en reserva, como en la tabla general). Así se ajusta a cada atleta y levantamiento
+ * (hay quien hace 8 al fallo con el 63 % y quien con el 79 %).
+ * - El 1RM de la curva es el probado; si no hay, el que da la tabla general a partir de la prueba con menos repeticiones.
+ * - Entre pruebas: reparto lineal (la idea de la calculadora del entrenador, con escalones iguales).
+ * - Por encima de la última prueba: la forma de la tabla general a partir de ella (misma caída relativa).
+ * Sin pruebas, la tabla general. La usan todos los cálculos de ese ejercicio: 1RM estimado, peso sugerido, récords,
+ * tabla de cargas, %1RM, objetivo de las series y tablas. */
+const rtsAt = (t) => RTS[Math.round((t - 1) * 2)] ?? null; // t = repeticiones al fallo (1 a 15,5)
+const curveCache = new Map();
+function rmCurve(exId) {
+  const tests = exId ? exById(exId)?.rmTests : null;
+  if (!tests) return null;
+  const key = JSON.stringify(tests), hit = curveCache.get(exId);
+  if (hit && hit.key === key) return hit.curve;
+  const pts = Object.entries(tests).map(([n, r]) => [+n, r?.v]).filter(([n, v]) => n >= 1 && n <= 12 && v > 0).sort((a, b) => a[0] - b[0]);
+  const multi = pts.filter(([n]) => n > 1);
+  let curve = null;
+  if (multi.length) {
+    const tested = pts.find(([n]) => n === 1)?.[1];
+    const one = tested ?? multi[0][1] / (rtsAt(multi[0][0]) / 100);
+    const A = [[1, 100], ...multi.map(([n, v]) => [n, (v / one) * 100])];
+    const [nL, pL] = A[A.length - 1];
+    const at = (t) => {
+      if (t <= 1) return 100;
+      for (let k = 1; k < A.length; k++) if (t <= A[k][0]) { const [n0, p0] = A[k - 1], [n1, p1] = A[k]; return p0 + ((p1 - p0) * (t - n0)) / (n1 - n0); }
+      const g = rtsAt(t); return g ? (pL * g) / rtsAt(nL) : null;
+    };
+    curve = { one, oneTested: tested != null, anchors: A, at };
+  }
+  curveCache.set(exId, { key, curve });
+  return curve;
+}
+// % del 1RM para t repeticiones al fallo en un ejercicio: su tabla personal o la general.
+const pctAt = (t, exId) => { const c = rmCurve(exId); return c ? c.at(t) : rtsAt(t); };
 function rtsTableHTML() {
   const rirs = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5];
   let h = '<div class="gt-wrap"><table class="gt rts"><tr><th>Reps</th>' + rirs.map((r) => `<th>RPE ${fmt(10 - r)}<br><small>RIR ${fmt(r)}</small></th>`).join('') + '</tr>';
@@ -715,7 +752,7 @@ function sessionSI(s) {
   for (const e of s.exercises) { const r = entrySI(e); total += r.si; missing += r.missing; }
   return { total, byCat: sessionMuscles(s, 'si'), missing }; // byCat: IE por músculo (principal 1, secundario 0,5)
 }
-const pctTxt = (set) => { const p = pct1rm(set); return p ? `${Math.round(p)}%` : set.reps > 12 ? '>12 rep' : (rirOf(set) ?? 0) > 3.5 ? 'RIR>3,5' : ''; };
+const pctTxt = (set, exId) => { const p = pct1rm(set, exId); return p ? `${Math.round(p)}%` : set.reps > 12 ? '>12 rep' : (rirOf(set) ?? 0) > 3.5 ? 'RIR>3,5' : ''; };
 const siTxt = (set, def) => { const v = stressIndex(set, def); return v == null ? (isWork(set) && (set.reps || set.w) ? 'sin RIR' : '') : `IE ${fmt(v, 1)}`; };
 
 /* ---------- Análisis: carga semanal e intensidad ---------- */
@@ -757,7 +794,7 @@ function weeklyData(n = 12) {
       const def = exById(e.exerciseId);
       for (const x of e.sets.filter(isWork)) {
         w.sets++; addShares(w.setsCat, def, 1);
-        if ((def?.mode || 'wr') === 'wr') { const p = pct1rm(x); if (p) w.pcts.push(p); }
+        if ((def?.mode || 'wr') === 'wr') { const p = pct1rm(x, e.exerciseId); if (p) w.pcts.push(p); }
       }
     }
   }
@@ -1006,6 +1043,10 @@ const GLOSSARY = {
     <p>El coeficiente <b>r de Pearson</b> va de −1 a 1: 1 = cuando una variable sube, la otra también, siempre; −1 = sube una y baja la otra; 0 = sin relación lineal.</p>
     <p>Orientativo: |r| &lt; 0,3 débil; 0,3-0,5 moderada; &gt; 0,5 fuerte. <b>Correlación no implica causa.</b></p>`],
   causation: ['Correlación no es causa', `<p>Que rindas peor los días que marcas «Dormí mal» no prueba que el sueño sea la causa: puede coincidir con estrés, peor alimentación… O puedes marcarlo <i>porque</i> la sesión fue mal. Para reducir este sesgo, <b>marca los factores antes de entrenar</b>.</p>`],
+  rm_tests: ['Tabla personal de RM', `
+    <p>La relación entre repeticiones y % del 1RM cambia de una persona a otra y de un ejercicio a otro: hay quien hace 8 repeticiones al fallo con el 63 % de su máximo y quien con el 79 %. La tabla general (RTS) es una media.</p>
+    <p>Anota aquí tus <b>RM reales</b> de este ejercicio (el máximo peso con el que hiciste exactamente esas repeticiones al fallo). Con al menos uno de más de una repetición, la app usa <b>tu tabla</b> en todos los cálculos de este ejercicio: 1RM estimado, peso sugerido, récords, %1RM y objetivo de las series.</p>
+    <p>Cómo se calcula: entre tus pruebas, reparto lineal; por encima de la última, la misma caída que la tabla general. El 1RM es el probado o, si no lo tienes, el que da la tabla general con tu prueba de menos repeticiones. Las RPE desplazan las repeticiones (5 a RPE 8 = 7 al fallo). Cuantas más pruebas, más se ajusta; las series al fallo que hagas aparecen como propuesta.</p>`],
   ref1rm: ['1RM de referencia', `
     <p>El 1RM sobre el que se calculan los <b>porcentajes</b>: el objetivo por %1RM de una serie y las tablas con %.</p>
     <p><b>Estimado</b> (por defecto): tu mejor 1RM estimado de los últimos 120 días. Cambia según entrenas, así que el 80 % de hoy puede no pesar lo mismo que el de hace un mes.</p>
@@ -1263,7 +1304,7 @@ function sessionSummary(s) {
 
 function siSummary(s) {
   const r = sessionSI(s);
-  const pcts = s.exercises.filter((e) => (exById(e.exerciseId)?.mode || 'wr') === 'wr').flatMap((e) => e.sets.filter(isWork).map(pct1rm)).filter(Boolean);
+  const pcts = s.exercises.filter((e) => (exById(e.exerciseId)?.mode || 'wr') === 'wr').flatMap((e) => e.sets.filter(isWork).map((x) => pct1rm(x, e.exerciseId))).filter(Boolean);
   return `<h3 class="sub">Índice de estrés ${info('stress_index')}</h3>
     <div class="stats">
       <div class="stat"><b>${fmt(r.total, 1)}</b><span>IE de la sesión</span></div>
@@ -1350,21 +1391,21 @@ function exerciseCard(s, ex, i) {
   let rows = '';
   const wuJ = window.nextPendingSet ? nextPendingSet(s, i) : -1; // botón de calentamiento solo en la siguiente serie pendiente
   ex.sets.forEach((set, j) => {
-    const est = isWork(set) ? m.best([set]) : null;
+    const est = isWork(set) ? m.best([set], ex.exerciseId) : null;
     const isPR = est && prevBest && est > prevBest;
     rows += `<tr class="${set.done ? 'done' : ''}">
       <td><button class="settype ${set.type}${set.videoId ? ' has-video' : ''}" data-action="cycle-type" data-i="${i}" data-j="${j}" title="${SET_TYPES[set.type]}">${set.type === 'E' ? j + 1 : set.type}</button></td>
       ${fields.map((f) => f === 'rpe' ? `<td>${rpeSelect(set.rpe, i, j)}</td>` : f === 'rir' ? `<td>${rirSelect(set.rir, i, j)}</td>`
-        : `<td><input type="text" inputmode="${FIELD[f].step === '1' ? 'numeric' : 'decimal'}" autocomplete="off" enterkeyhint="next" data-set="${i}:${j}:${f}" value="${decIn(set[f])}" placeholder="${f === 'w' && def.mode === 'bw' ? '+0' : (f === 'w' || f === 'reps') && window.suggestPlaceholder ? suggestPlaceholder(s, i, j, f) : ''}">${f === 'w' && j === wuJ ? `<button class="mini-wu" data-action="warmup" data-i="${i}" data-j="${j}" aria-label="Calentamiento y discos">${ic('plate')}</button>` : ''}${simple ? '' : f === 'w' && def.mode === 'wr' ? `<small class="cap" id="cap-${i}-${j}">${set.type === 'C' ? '' : pctTxt(set)}</small>` : f === 'reps' && siMode ? `<small class="cap" id="si-${i}-${j}">${siTxt(set, def)}</small>` : ''}</td>`).join('')}
+        : `<td><input type="text" inputmode="${FIELD[f].step === '1' ? 'numeric' : 'decimal'}" autocomplete="off" enterkeyhint="next" data-set="${i}:${j}:${f}" value="${decIn(set[f])}" placeholder="${f === 'w' && def.mode === 'bw' ? '+0' : (f === 'w' || f === 'reps') && window.suggestPlaceholder ? suggestPlaceholder(s, i, j, f) : ''}">${f === 'w' && j === wuJ ? `<button class="mini-wu" data-action="warmup" data-i="${i}" data-j="${j}" aria-label="Calentamiento y discos">${ic('plate')}</button>` : ''}${simple ? '' : f === 'w' && def.mode === 'wr' ? `<small class="cap" id="cap-${i}-${j}">${set.type === 'C' ? '' : pctTxt(set, ex.exerciseId)}</small>` : f === 'reps' && siMode ? `<small class="cap" id="si-${i}-${j}">${siTxt(set, def)}</small>` : ''}</td>`).join('')}
       <td><button class="check ${set.done ? 'on' : ''}" data-action="toggle-done" data-i="${i}" data-j="${j}" aria-label="Hecha">✓</button></td>
       <td><button class="icon ghost" data-action="set-menu" data-i="${i}" data-j="${j}" aria-label="Opciones de la serie ${j + 1}: vídeo, compartir, borrar">⋯</button></td>
     </tr>${isPR ? `<tr><td></td><td colspan="${fields.length + 1}" class="pr" style="text-align:left">★ Récord: ${fmtM(est, m)} (${m.label}) ${info('pr')}</td></tr>` : ''}`;
     const restRow = restRowHTML(ex, i, j, fields.length + 3); // serie + campos + ✓ + ⋯
     // ¿RIR bien anotado? También en modo sencillo: ayuda a aprender a calcularlo.
-    const rc = rirCheck(ex.sets, j);
+    const rc = rirCheck(ex.sets, j, ex.exerciseId);
     if (rc) rows += `<tr><td></td><td colspan="${fields.length + 1}" class="mismatch rir-check">${ic('alert')} Rinde un ${fmt(rc.jump, 0)} % más que la serie ${rc.k + 1} (${fmt(rc.set.w)} × ${rc.set.reps} @ RIR ${fmt(rirOf(rc.set))}): ¿te quedaban más repeticiones en esa?${rc.implied != null ? ` Encaja mejor con <b>RIR ${rc.implied}</b>.` : ''} ${info('rir_check')}</td></tr>`;
     if (simple) { rows += restRow; return; }
-    const drop = setDrop(ex.sets, j);
+    const drop = setDrop(ex.sets, j, ex.exerciseId);
     if (drop != null && drop >= db.settings.dropWarn) rows += `<tr><td></td><td colspan="${fields.length + 1}" class="fatigue">${ic('alert')} Rendimiento −${fmt(drop, 0)}% frente a tu mejor serie de hoy: posible fatiga acumulada ${info('drop')}</td></tr>`;
     const mis = rpeRirMismatch(set);
     if (mis != null) rows += `<tr><td></td><td colspan="${fields.length + 1}" class="mismatch">RPE ${fmt(set.rpe)} y RIR ${fmt(set.rir)} no cuadran (RPE ${fmt(set.rpe)} ≈ RIR ${fmt(10 - set.rpe)}): ${mis > 0 ? 'más esfuerzo global que cercanía al fallo' : 'más cerca del fallo de lo que sentiste'} ${info('intensity')}</td></tr>`;
@@ -1508,15 +1549,16 @@ function viewExercise(id) {
   if (def.mode === 'wr' && !isSimple()) {
     html += `<h2>1RM de referencia ${info('ref1rm')}</h2><div class="card ref1rm">
       <div><b style="font-size:1.25rem">${ref ? fmt(ref.v) + ' kg' : '–'}</b>
-        <div class="muted small">${!ref ? 'Sin datos: registra alguna serie o fíjalo a mano.' : ref.manual ? `Fijado a mano el ${shortDate(ref.d, false)}${ref.d.slice(0, 4) !== todayISO().slice(0, 4) ? ' de ' + ref.d.slice(0, 4) : ''}` : 'Estimado: mejor 1RM est. de los últimos 120 días'}</div></div>
-      <div class="${ref?.manual ? 'grid2' : ''}" style="margin-top:8px"><button class="small-btn ${ref?.manual ? '' : 'block'}" data-action="ref1rm-set" data-id="${def.id}">${ref?.manual ? 'Cambiar' : 'Fijar a mano'}</button>
-        ${ref?.manual ? `<button class="small-btn" data-action="ref1rm-clear" data-id="${def.id}">Usar el estimado</button>` : ''}</div>
+        <div class="muted small">${!ref ? 'Sin datos: registra alguna serie o fíjalo a mano.' : ref.tested ? `1RM probado el ${shortDate(ref.d, false)} (tabla personal)` : ref.manual ? `Fijado a mano el ${shortDate(ref.d, false)}${ref.d.slice(0, 4) !== todayISO().slice(0, 4) ? ' de ' + ref.d.slice(0, 4) : ''}` : 'Estimado: mejor 1RM est. de los últimos 120 días'}</div></div>
+      <div class="${def.ref1rm ? 'grid2' : ''}" style="margin-top:8px"><button class="small-btn ${def.ref1rm ? '' : 'block'}" data-action="ref1rm-set" data-id="${def.id}">${def.ref1rm ? 'Cambiar' : 'Fijar a mano'}</button>
+        ${def.ref1rm ? `<button class="small-btn" data-action="ref1rm-clear" data-id="${def.id}">Usar el ${def.rmTests?.['1'] ? 'probado' : 'estimado'}</button>` : ''}</div>
       <div class="muted small" style="margin-top:6px">Los porcentajes (objetivo por %1RM de una serie y tablas) se calculan sobre este valor.</div></div>`;
   }
+  if (def.mode === 'wr' && !isSimple()) html += rmTestsHTML(def, ref);
   const loadRef = ref?.manual ? ref.v : best?.v; // la tabla de cargas usa la referencia fijada si la hay
   if (loadRef && def.mode === 'wr') {
     html += `<h2>Tabla de cargas (${ref?.manual ? 'referencia' : '1RM est.'} ${fmt(loadRef)} kg) ${info('load_table')}</h2><div class="card"><div class="stats">
-      ${[1, 2, 3, 5, 8, 10, 12].map((r) => `<div class="stat"><b>${fmt(roundStep(loadRef * RTS[(r - 1) * 2] / 100))} kg</b><span>${r} rep @10</span></div>`).join('')}
+      ${[1, 2, 3, 5, 8, 10, 12].map((r) => `<div class="stat"><b>${fmt(roundStep(loadRef * pctAt(r, def.id) / 100))} kg</b><span>${r} rep @10</span></div>`).join('')}
     </div></div>`;
   }
 
@@ -1534,6 +1576,41 @@ function viewExercise(id) {
   }
   if (hist.length > HIST_N) html += `<button class="block ghost" data-action="hist-all" data-id="${id}">${showAll ? 'Ver solo las últimas 5' : `Ver todas (${hist.length})`}</button>`;
   return html + '</div></div>';
+}
+
+/* Tabla personal de RM en la ficha (modo avanzado): pruebas reales, series al fallo detectadas que pueden añadirse
+ * como prueba, comparación con la tabla general y la tabla completa en kg (repeticiones × RPE, como la calculadora). */
+function rmDetected(def) {
+  const tests = def.rmTests || {}, cut = isoFromNum(dayNum(todayISO()) - 365), best = {};
+  for (const h of historyFor(def.id)) {
+    if (h.sess.date < cut) continue;
+    for (const x of h.entry.sets) {
+      if (!isWork(x) || rirOf(x) !== 0 || !x.w || !Number.isInteger(x.reps) || x.reps < 1 || x.reps > 12) continue;
+      if (!best[x.reps] || x.w > best[x.reps].v) best[x.reps] = { n: x.reps, v: x.w, d: h.sess.date };
+    }
+  }
+  return Object.values(best).filter((b) => !tests[b.n] || b.v > tests[b.n].v).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 3);
+}
+function rmTestsHTML(def, ref) {
+  const tests = def.rmTests || {}, curve = rmCurve(def.id), ns = Object.keys(tests).map(Number).sort((a, b) => a - b);
+  const det = rmDetected(def);
+  const base = ref?.v;
+  const grid = base ? `<details class="rm-grid"><summary>Ver la tabla completa en kg (sobre ${fmt(base)} kg)</summary><div class="gt-wrap"><table class="gt">
+      <tr><th>RPE</th>${Array.from({ length: 12 }, (_, k) => `<th>${k + 1}</th>`).join('')}</tr>
+      ${[0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4].map((r) => `<tr><td>${fmt(10 - r)}</td>${Array.from({ length: 12 }, (_, k) => { const p = k + 1 + r <= 15.5 ? pctAt(k + 1 + r, def.id) : null; return `<td>${p ? fmt(roundStep(base * p / 100)) : ''}</td>`; }).join('')}</tr>`).join('')}
+    </table></div><div class="muted small">Filas: RPE (10 = al fallo, 9 = 1 en reserva…). Columnas: repeticiones. Redondeado a tus discos.</div></details>` : '';
+  return `<h2>Tabla personal de RM ${info('rm_tests')}</h2><div class="card rm-card">
+    ${ns.length ? `<div class="chips">${ns.map((n) => `<span class="chip on">${n}RM ${fmt(tests[n].v)} kg <small>${shortDate(tests[n].d)}</small>
+        <button class="ghost" style="min-height:0;padding:0 0 0 6px" data-action="rm-del" data-id="${def.id}" data-n="${n}" aria-label="Quitar ${n}RM">✕</button></span>`).join('')}</div>` : ''}
+    <div class="muted small" style="margin:6px 0">${curve
+      ? `<b>Tabla personal activa.</b> ${curve.anchors.slice(1).map(([n, p]) => `${n}RM = ${fmt(p, 1)} % (general ${fmt(rtsAt(n), 1)} %)`).join(' · ')}${curve.oneTested ? '' : ` · 1RM deducido: ${fmt(curve.one)} kg`}`
+      : 'Sin pruebas: se usa la tabla general. Con un RM real de varias repeticiones (por ejemplo un 4RM y un 8RM) la tabla se ajusta a ti.'}</div>
+    <div class="row" style="gap:6px"><select id="rm-n" aria-label="Repeticiones" style="width:auto">${Array.from({ length: 12 }, (_, k) => `<option value="${k + 1}" ${k + 1 === 4 && !tests[4] ? 'selected' : ''}>${k + 1}RM</option>`).join('')}</select>
+      <input id="rm-kg" type="text" inputmode="decimal" autocomplete="off" placeholder="kg" style="flex:1">
+      <button data-action="rm-add" data-id="${def.id}">Añadir</button></div>
+    ${det.length ? `<div class="small" style="margin-top:8px"><b>Series al fallo en tu historial:</b> ${det.map((b) => `<button class="chip" data-action="rm-add" data-id="${def.id}" data-n="${b.n}" data-kg="${b.v}" data-d="${b.d}">＋ ${b.n}RM ${fmt(b.v)} kg · ${shortDate(b.d)}</button>`).join(' ')}</div>` : ''}
+    ${grid}
+  </div>`;
 }
 
 function chart(pts, label = 'Evolución') {
@@ -1705,7 +1782,7 @@ function periodStats(a, b) {
       const work = e.sets.filter(isWork);
       out.sets += work.length;
       addShares(out.setsCat, def, work.length);
-      if ((def?.mode || 'wr') === 'wr') for (const x of work) { const p = pct1rm(x); if (p) out.pcts.push(p); }
+      if ((def?.mode || 'wr') === 'wr') for (const x of work) { const p = pct1rm(x, e.exerciseId); if (p) out.pcts.push(p); }
       const best = entryStats(e).best;
       const prevBest = bestBefore(e);
       if (best && prevBest && best > prevBest) out.prs++;
@@ -1725,7 +1802,7 @@ function exerciseEvolution(exId, a, b) {
   const startV = k ? mean(pts.slice(0, k).map((p) => p.v)) : null;
   const endV = k ? mean(pts.slice(-k).map((p) => p.v)) : null;
   const vol = hist.reduce((acc, h) => acc + entryStats(h.entry).vol, 0);
-  const pcts = def?.mode === 'wr' ? hist.flatMap((h) => h.entry.sets.filter(isWork).map(pct1rm)).filter(Boolean) : [];
+  const pcts = def?.mode === 'wr' ? hist.flatMap((h) => h.entry.sets.filter(isWork).map((x) => pct1rm(x, exId))).filter(Boolean) : [];
   const topW = maxOf(hist.map((h) => entryStats(h.entry).topW));
   const best = maxOf(pts.map((p) => p.v));
   return { def, m, hist, pts, startV, endV, change: startV && endV ? (endV / startV - 1) * 100 : null, vol, pcts, topW, best };
@@ -2101,7 +2178,7 @@ function toCSV() {
   const rows = [['fecha', 'sesion', 'peso_corporal', 'energia', 'sueno', 'estres', 'factores', 'ejercicio', 'serie', 'tipo', 'kg', 'reps', 'rpe', 'rir', 'segundos', 'metros', 'hecha', 'descanso_despues_s', 'pct_1rm', 'e1rm', 'indice_estres', 'material', 'notas_ejercicio']];
   for (const s of sortedSessions().reverse()) for (const e of s.exercises) e.sets.forEach((x, j) => rows.push([
     s.date, s.title, s.bodyweight, s.readiness, s.sleep, s.stress, (s.factors || []).join(' | '), exById(e.exerciseId)?.name, j + 1, SET_TYPES[x.type], x.w, x.reps, x.rpe, x.rir, x.time, x.dist, x.done ? 'si' : 'no', x.rest ?? '',
-    pct1rm(x) ? fmt(pct1rm(x)) : '', e1rm(x) ? fmt(e1rm(x)) : '', stressIndex(x, exById(e.exerciseId)) != null ? fmt(stressIndex(x, exById(e.exerciseId)), 1) : '', e.equipment.map((q) => eqById(q)?.name).join(' | '), j === 0 ? e.notes : '',
+    pct1rm(x, e.exerciseId) ? fmt(pct1rm(x, e.exerciseId)) : '', e1rm(x, e.exerciseId) ? fmt(e1rm(x, e.exerciseId)) : '', stressIndex(x, exById(e.exerciseId)) != null ? fmt(stressIndex(x, exById(e.exerciseId)), 1) : '', e.equipment.map((q) => eqById(q)?.name).join(' | '), j === 0 ? e.notes : '',
   ]));
   return rows.map((r) => r.map((c) => { const v = String(c ?? ''); return /[";\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }).join(';')).join('\n');
 }
@@ -2526,6 +2603,23 @@ const actions = {
     if (v < 1 || v > 600) return alert('Revisa el valor: entre 1 y 600 kg.');
     def.ref1rm = { v, d: todayISO() }; save(); rerender(); toast(`1RM de referencia: ${fmt(v)} kg`);
   },
+  'rm-add': (el) => {
+    const def = exById(el.dataset.id), n = +(el.dataset.n || $('#rm-n').value), v = num(el.dataset.kg ?? $('#rm-kg').value), d = el.dataset.d || todayISO();
+    if (!v || v <= 0 || v > 600) return toast('Escribe los kg de la prueba');
+    const tests = { ...(def.rmTests || {}) };
+    // Coherencia: con más repeticiones, menos peso.
+    for (const [k, r] of Object.entries(tests)) {
+      if (+k < n && r.v <= v) return alert(`Con ${n} repeticiones el peso debe ser menor que tu ${k}RM (${fmt(r.v)} kg).`);
+      if (+k > n && r.v >= v) return alert(`Con ${n} repeticiones el peso debe ser mayor que tu ${k}RM (${fmt(r.v)} kg).`);
+    }
+    if (tests[n] && !confirm(`¿Sustituir tu ${n}RM de ${fmt(tests[n].v)} kg por ${fmt(v)} kg?`)) return;
+    tests[n] = { v, d }; def.rmTests = tests; save(); rerender(); toast(`${n}RM ${fmt(v)} kg guardado`);
+  },
+  'rm-del': (el) => {
+    const def = exById(el.dataset.id), n = el.dataset.n;
+    if (!confirm(`¿Quitar tu ${n}RM de ${fmt(def.rmTests[n].v)} kg?`)) return;
+    delete def.rmTests[n]; if (!Object.keys(def.rmTests).length) delete def.rmTests; save(); rerender();
+  },
   'ref1rm-clear': (el) => { delete exById(el.dataset.id).ref1rm; save(); rerender(); toast('Se usa de nuevo el 1RM estimado'); },
   'back-to-session': (el) => {
     const i = +el.dataset.i;
@@ -2627,7 +2721,7 @@ document.addEventListener('input', (e) => {
       if (f === 'rir' && set.rir != null && set.rpe == null && set.rir <= 4) set.rpe = 10 - set.rir;
     }
     save();
-    const cap = $(`#cap-${i}-${j}`); if (cap) cap.textContent = set.type === 'C' ? '' : pctTxt(set);
+    const cap = $(`#cap-${i}-${j}`); if (cap) cap.textContent = set.type === 'C' ? '' : pctTxt(set, currentSession()?.exercises[i]?.exerciseId);
     const sic = $(`#si-${i}-${j}`); if (sic) sic.textContent = siTxt(set, exById(s.exercises[+i].exerciseId));
   }
 });

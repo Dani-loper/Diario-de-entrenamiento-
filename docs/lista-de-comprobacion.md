@@ -56,6 +56,9 @@ Los puntos con ⚠️ son los de más riesgo: empieza por ellos.
 - [ ] Ficha de un ejercicio › **1RM de referencia** › Fijar a mano (p. ej. tu máximo). La tabla de cargas cambia.
 - [ ] En una serie sin hacer: **⋯ › Objetivo por % del 1RM** → 80 % y RIR 2 → muestra el peso y ≈ repeticiones → **A esta y las siguientes**.
 
+- [ ] Ficha de un ejercicio › **Tabla personal de RM** → añade tu 4RM y 8RM reales → «Tabla personal activa». Abre **Ver la tabla completa** y comprueba los kg.
+- [ ] En una serie: **⋯ › Elegir la serie** → 5 repeticiones a RIR 2 → muestra el peso con tu tabla.
+
 ## 5. Cronómetro de descanso (Ajustes › Descansos)
 - [ ] **Se inicia solo:** marca ✓ → arranca. **Parar** → se rellena el descanso de la serie.
 - [ ] **Lo inicio yo:** marca ✓ → no arranca. Aparece **Iniciar** en esa serie → tócalo → arranca.

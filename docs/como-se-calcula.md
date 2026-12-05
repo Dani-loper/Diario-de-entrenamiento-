@@ -174,6 +174,28 @@ Ejemplo con un 1RM fijado a 120 kg, al 80 % y a RIR 2:
 
 Si el % y el RIR no encajan (por ejemplo, 97 % a RIR 3: no queda ninguna repetición), la app lo avisa. La prueba `tests/e2e/47-porcentaje-1rm.js` comprueba este ejemplo.
 
+## 9 ter. Tabla personal de RM (modo avanzado)
+
+La tabla general (RTS) es una media. Cada atleta puede anotar en la ficha de cada ejercicio sus **RM reales**: el máximo peso con el que hizo exactamente N repeticiones al fallo. Con al menos uno de más de una repetición, ese ejercicio usa **su tabla en todos los cálculos**: 1RM estimado, peso sugerido, récords, %1RM y objetivo de las series.
+
+**Cómo se construye**, con el ejemplo de la calculadora (sentadilla: 1RM 190, 4RM 160, 8RM 120):
+
+1. **Puntos fijos:** 4RM = 160 / 190 = **84,2 %** y 8RM = 120 / 190 = **63,2 %**. La tabla general diría 89,2 % y 78,6 %.
+2. **Entre puntos, reparto lineal:** 2RM 94,7 %, 3RM 89,5 %, 5RM 78,9 %, 6RM 73,7 % y 7RM 68,4 %. Los escalones salen iguales.
+3. **Por encima de la última prueba, la misma caída relativa que la tabla general:** 9RM = 63,2 × 76,2 / 78,6 = 61,2 %.
+4. **RPE o RIR:** desplazan las repeticiones, como en la tabla general. 5 repeticiones a RPE 8 equivalen a 7 al fallo.
+5. **1RM:** si no lo has probado, se deduce de la prueba con menos repeticiones usando la tabla general.
+
+| Al fallo (RPE 10) | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 12 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| kg (190 × %) | 190 | 180 | 170 | 160 | 150 | 140 | 130 | 120 | 117,5 | 112,5 | 105 |
+
+**Diferencia con la calculadora original:** en los puntos fijos y en las medias RPE coincide. Entre puntos, la calculadora restaba cada vez una fracción de lo que faltaba hasta el siguiente punto. Eso dejaba escalones irregulares, por ejemplo 7RM 137,5 kg y 8RM 120 kg: 17,5 kg por una repetición. Aquí el reparto es lineal.
+
+**Las series al fallo** (RIR 0) de tu historial que superan tus pruebas aparecen en la ficha como propuesta para añadirlas.
+
+La prueba `tests/e2e/48-tabla-personal-rm.js` comprueba todos estos números.
+
 ## 10. Calentamiento (botón del disco)
 
 Rampa hacia el peso de trabajo, redondeada al incremento mínimo y con la barra (20 kg) primero:
