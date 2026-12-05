@@ -31,7 +31,7 @@ async function errReport() {
   const list = errList();
   const when = (t) => new Date(t).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
   return [
-    'INFORME DE ERROR · Diario de entrenamiento',
+    'INFORME DE ERROR · Tarima',
     `Fecha: ${when(Date.now())}`,
     `Versión: ${IS_NATIVE ? `app Android ${typeof installed !== 'undefined' && installed?.version ? installed.version : '¿?'}` : 'web'}${web ? ` (${web})` : ''}`,
     `Dispositivo: ${navigator.userAgent}`,

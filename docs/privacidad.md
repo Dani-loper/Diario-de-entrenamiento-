@@ -1,8 +1,10 @@
-# Política de privacidad — Diario de entrenamiento
+# Política de privacidad — Tarima: diario de fuerza
 
 *Última actualización: 22 de noviembre de 2026*
 
-**Responsable:** [nombre y correo de contacto de quien distribuye la app: rellenar antes de publicarla en Google Play].
+**Responsable y contacto:** el desarrollador de Tarima · tarima.app@proton.me
+
+Si escribes a ese correo (por ejemplo con «Enviar comentarios» o un informe de error), tu dirección y lo que cuentes se usan solo para responderte y mejorar la app. No se ceden a nadie y puedes pedir que se borren.
 
 ## Resumen
 Tus datos se guardan **solo en tu dispositivo**. La app no tiene servidor ni cuentas, y no usa publicidad, analítica ni cookies de terceros. Nadie, tampoco el responsable de la app, puede ver lo que registras.

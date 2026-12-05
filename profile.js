@@ -39,7 +39,8 @@ const saveWeight = (w) => { if (w == null) return; db.bodyweights = (db.bodyweig
 function welcomeHTML() {
   const u = activeUser();
   return `<div class="welcome">
-    <h3>Bienvenido/a a tu diario de entrenamiento</h3>
+    <h3>Bienvenido/a a Tarima</h3>
+    ${window.BETA_TEXT ? `<div class="beta-note small">${BETA_TEXT}</div>` : ''}
     <div class="muted small" style="margin:4px 0 12px">Unos datos básicos para personalizar la app. Solo el nombre es obligatorio; lo demás puedes completarlo cuando quieras en <b>Usuarios</b>. Se guarda solo en este dispositivo.</div>
     <div style="display:grid;gap:10px">
       <div><label>Nombre</label><input id="uf-name" value="${u.name === 'Yo' ? '' : esc(u.name)}" placeholder="Tu nombre" autocomplete="off"></div>
@@ -58,6 +59,7 @@ function maybeWelcome() {
   // Instalaciones que ya tienen datos: no es la primera vez.
   if (profiles.users.length > 1 || db.sessions.length) { welcomeDone(); return; }
   openModal(welcomeHTML());
+  if (window.betaDone) betaDone(); // la bienvenida ya incluye el aviso de fase de prueba
   setTimeout(() => $('#uf-name')?.focus(), 50);
 }
 

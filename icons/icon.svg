@@ -1,10 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="0" fill="#111418"/>
-  <g fill="#4fd1a5">
-    <rect x="96" y="236" width="320" height="40" rx="10"/>
-    <rect x="116" y="166" width="44" height="180" rx="12"/>
-    <rect x="352" y="166" width="44" height="180" rx="12"/>
-    <rect x="72" y="196" width="36" height="120" rx="10"/>
-    <rect x="404" y="196" width="36" height="120" rx="10"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#111418"/><g transform="translate(256 256) scale(1) translate(-256 -256)"><rect x="106" y="106" width="300" height="300" rx="32" fill="#2f8f70"/>
+       <rect x="200" y="106" width="112" height="300" fill="#c9a36b"/>
+       <path d="M200 166h112M200 216h112M200 296h112M200 346h112" stroke="#ad8650" stroke-width="6"/>
+    <rect x="84" y="245" width="344" height="22" rx="11" fill="#e9eef3"/>
+    <rect x="112" y="192" width="34" height="128" rx="10" fill="#4fd1a5"/><rect x="150" y="210" width="22" height="92" rx="7.333333333333333" fill="#4fd1a5"/><rect x="366" y="192" width="34" height="128" rx="10" fill="#4fd1a5"/><rect x="340" y="210" width="22" height="92" rx="7.333333333333333" fill="#4fd1a5"/></g></svg>

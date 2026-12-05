@@ -1,7 +1,7 @@
 {
-  "name": "Diario de entrenamiento",
-  "short_name": "Entreno",
-  "description": "Registro de sesiones de musculación y fitness",
+  "name": "Tarima: diario de fuerza",
+  "short_name": "Tarima",
+  "description": "Diario de fuerza: series, RIR, progreso, récords y trabajo con tu entrenador",
   "lang": "es",
   "start_url": "./",
   "scope": "./",
@@ -12,7 +12,7 @@
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
     { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
   ]
 }

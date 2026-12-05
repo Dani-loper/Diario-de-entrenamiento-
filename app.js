@@ -1,5 +1,5 @@
 'use strict';
-/* Diario de entrenamiento — PWA sin dependencias. Datos en IndexedDB a través de kv (storage.js). */
+/* Tarima: diario de fuerza — PWA sin dependencias. Datos en IndexedDB a través de kv (storage.js). */
 
 const KEY = 'diario-entreno.v1';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -1728,6 +1728,7 @@ function viewSettings() {
     </div>
     <p class="muted small">${esc(activeUser().name)}: ${db.sessions.length} ${db.sessions.length === 1 ? 'sesión guardada' : 'sesiones guardadas'}.</p>
     <div class="sgroup">Acerca de</div>
+    ${window.aboutSettingsHTML ? aboutSettingsHTML() : ''}
     ${window.tourSettingsHTML ? tourSettingsHTML() : ''}
     ${window.errSettingsHTML ? errSettingsHTML() : ''}
     ${window.versionSettingsHTML ? versionSettingsHTML() : ''}
@@ -1942,7 +1943,7 @@ function viewReport() {
   if (db.reportNote && db.reportNote.trim()) html += `<section class="rsec"><h2>Comentarios del entrenador</h2><div class="rcard r-note">${esc(db.reportNote).replace(/\n/g, '<br>')}</div></section>`;
 
   html += `<footer class="r-foot muted small">1RM estimado e intensidad relativa calculados con la tabla RTS a partir de repeticiones y RIR/RPE; son estimaciones que dependen de que el esfuerzo se registre con honestidad.
-    Índice de estrés: multiarticular 1,4 − 0,2·RIR, monoarticular 1,3 − 0,2·RIR. Generado con Diario de entrenamiento.</footer>
+    Índice de estrés: multiarticular 1,4 − 0,2·RIR, monoarticular 1,3 − 0,2·RIR. Generado con Tarima: diario de fuerza.</footer>
   </article>`;
   return html;
 }
