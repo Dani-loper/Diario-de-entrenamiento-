@@ -4,6 +4,10 @@
 {
   "name": "tarima",
   "compatibility_date": "2025-09-01",
+  // Dirección pública <nombre>.<subdominio>.workers.dev; sin direcciones de vista previa por versión
+  // (publicarían código aún no fusionado).
+  "workers_dev": true,
+  "preview_urls": false,
   "assets": {
     "directory": "./www"
   }
