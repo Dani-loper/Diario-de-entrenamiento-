@@ -4,6 +4,7 @@ PWA (app web instalable) para registrar sesiones de musculación y fitness desde
 
 ## Funciones
 - **En el PC** (navegador o «Instalar app» en Chrome o Edge): a partir de 1024 px, menú lateral y dos columnas en Calendario, Progreso y la ficha de cada ejercicio, pensado para que el entrenador analice y prepare tablas o mesociclos. Intro pasa a la casilla siguiente al anotar series. Los datos de cada navegador son independientes: se pasan con los archivos de exportar e importar.
+- **Volver a la sesión**: con una sesión abierta de hoy, en las demás pantallas aparece un botón flotante con el último ejercicio tocado que lleva directamente a él.
 - **Informe de error** (Ajustes › Acerca de): la app guarda los últimos 30 errores en el dispositivo; «Copiar informe» o «Enviar…» manda la versión, el dispositivo, recuentos y los errores, sin nombres ni datos de entrenamiento.
 - **Recorrido de primeros pasos**: la primera vez, explicaciones breves sobre el calendario, cómo empezar una sesión y cómo registrar una serie (peso, repeticiones, RIR, ✓, tipo de serie). Se puede saltar y repetir en Ajustes › Acerca de.
 - **Modo de atleta** (Ajustes, por usuario): *Sencillo* (series, peso, repeticiones, RIR y descansos) o *Avanzado* (todo lo demás: RPE, material, sensaciones, índice de estrés, %1RM, fatiga, análisis). Cambiar de modo no borra nada.
@@ -40,7 +41,11 @@ PWA (app web instalable) para registrar sesiones de musculación y fitness desde
 - **Análisis** con pestañas: factores y rendimiento; carga semanal (índice de estrés por semana y por grupo); intensidad (zonas de %1RM y %1RM medio semanal).
 - **Informe de evolución en PDF** (Progreso → Informe): periodo de 1, 3, 6 o 12 meses; resumen con comparación frente al periodo anterior; evolución por ejercicio (media de las 2 primeras frente a las 2 últimas sesiones, con gráfica); carga semanal (solo semanas completas); reparto por grupo y por zona de %1RM; volumen por músculo con la figura del cuerpo (media semanal del periodo); bienestar, peso corporal y comentarios del entrenador. El PDF se genera en el propio móvil con jsPDF (también en iPhone) y se comparte o descarga; queda además la opción de imprimir.
 - **Vídeo por serie** (icono de cámara junto al descanso, o menú ⋯ de la serie): grabar con la cámara o elegir de la galería un vídeo, que se guarda en el almacenamiento interno de la app (IndexedDB) y se puede reproducir, cambiar, borrar o «Guardar en el móvil». Los vídeos no entran en la copia de seguridad JSON; Ajustes muestra el espacio usado.
-- **Compartir una serie**: vídeo con los datos superpuestos (re-codificado en el móvil; MP4 si el navegador lo permite), imagen 4:5 con los datos (con un fotograma del vídeo si lo hay) o texto. No incluye el nombre del atleta.
+- **Compartir una serie** (no incluye el nombre del atleta):
+  - **vídeo con los datos superpuestos**: se genera en el móvil fotograma a fotograma con [Mediabunny](https://mediabunny.dev) y WebCodecs, en MP4 H.264 + AAC con el índice al principio (compatible con WhatsApp);
+  - **vídeo original + imagen con los datos**, en un solo envío;
+  - **imagen 4:5** con los datos (con un fotograma del vídeo si lo hay);
+  - **texto**.
 - **Técnica en YouTube**: búsqueda del ejercicio en YouTube y un vídeo de referencia guardado para cada ejercicio (solo enlaces https).
 - **Copias de seguridad locales** (sin nube):
   - *Copias automáticas dentro de la app*: una al día y otra antes de restaurar, importar o borrar; se conservan las últimas 14 y se pueden restaurar o guardar. Sirven para deshacer errores, no protegen si se borran los datos del navegador o se pierde el móvil.

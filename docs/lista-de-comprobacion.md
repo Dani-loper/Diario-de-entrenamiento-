@@ -49,6 +49,7 @@ Los puntos con ⚠️ son los de más riesgo: empieza por ellos.
   - serie 2: 80 × 10 @ RIR 2;
   - sale «¿te quedaban más repeticiones?».
 - [ ] Añade un segundo ejercicio y pulsa **Superserie con el siguiente**. Al marcar ✓ en el primero, el descanso no arranca.
+- [ ] Con la sesión abierta, ve a Progreso: abajo a la derecha aparece el **botón con el último ejercicio** → te lleva de vuelta a él.
 - [ ] Mientras la sesión está abierta, el **resumen** sale plegado. **Finalizar sesión** → se ve completo.
 
 ## 5. Cronómetro de descanso (Ajustes › Descansos)
@@ -66,6 +67,11 @@ Los puntos con ⚠️ son los de más riesgo: empieza por ellos.
 - [ ] Ajustes › Vídeos: mira **cuánto ocupa**. Si un minuto pasa de 150 MB, baja la calidad en la cámara del móvil.
 - [ ] **⋯ › Guardar en el móvil** → menú de compartir → «Guardar en Archivos» o Drive.
 - [ ] **⋯ › Compartir serie › Imagen con los datos** → se genera la imagen y se abre el menú de compartir.
+- [ ] ⚠️ **⋯ › Compartir serie › Vídeo con los datos encima**:
+  - la barra de progreso llega al 100 %;
+  - el vídeo se ve fluido en la vista previa;
+  - envíalo por WhatsApp: se envía, se descarga en la conversación y se reproduce entero, con sonido.
+- [ ] **⋯ › Compartir serie › Vídeo original + imagen** → WhatsApp recibe los dos archivos.
 
 ## 7. Copias
 - [ ] ⚠️ Ajustes › Copia de seguridad › **Copia automática en el móvil** está marcada. **Guardar una copia ahora** → «Última: hoy a las…». En Android 10 o anterior, acepta el permiso.

@@ -601,3 +601,14 @@ i.mb-prev-key { display: inline-block; width: 2px; height: 11px; background: var
   .cols .col-a > .card:first-child { margin-top: 0 !important; }
   dialog { max-width: 640px; }
 }
+/* Botón flotante «Volver a la sesión» */
+.back-pill { position: fixed; right: 16px; bottom: calc(84px + var(--sa-bottom)); z-index: 12; max-width: min(58vw, 280px);
+  background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 999px; min-height: 40px; padding: 8px 14px 8px 10px;
+  font-size: .88rem; font-weight: 600; box-shadow: 0 4px 14px rgba(0, 0, 0, .28); gap: 6px; }
+.back-pill .ic { width: 18px; height: 18px; flex: none; }
+.back-pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.timer-on .back-pill { bottom: calc(152px + var(--sa-bottom)); }
+@media (min-width: 1024px) { .back-pill { bottom: 24px; right: 24px; } body.timer-on .back-pill { bottom: 100px; } }
+.card.flash { animation: flash 1.2s ease-out; }
+@keyframes flash { 0% { box-shadow: 0 0 0 3px var(--accent); } 100% { box-shadow: 0 0 0 3px transparent; } }
+@media print { .back-pill { display: none !important; } }

@@ -124,61 +124,53 @@ async function makeSetImage(inf, videoBlob) {
   return canvasBlob(cv, 'image/jpeg', 0.9);
 }
 
-function pickRecorderMime() {
-  if (!window.MediaRecorder) return null;
-  return ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
-    .find((t) => MediaRecorder.isTypeSupported(t)) || null;
+/* Vídeo con los datos encima. Antes se grababa «en directo» (reproducir + dibujar + MediaRecorder): en el móvil se
+ * saltaba o repetía fotogramas cuando no daba abasto (vídeo a tirones o congelado) y producía WebM o MP4 fragmentado
+ * sin índice, que WhatsApp rechaza. Ahora se usa Mediabunny (vendor/, licencia MPL-2.0) con WebCodecs: se decodifica
+ * cada fotograma con su marca de tiempo, se dibujan los datos encima y se codifica en H.264 + AAC en un MP4 normal con
+ * el índice al principio («fast start»), el formato que esperan WhatsApp y las galerías. No depende de la velocidad
+ * del móvil: si va lento, tarda más, pero el vídeo sale fluido. La librería se carga solo al usarla. */
+const MEDIABUNNY = './vendor/mediabunny-1.65.2.min.js';
+const OVERLAY_MAX = 1280; // lado mayor del vídeo generado (WhatsApp lo reduce igualmente)
+let mbPromise = null;
+const loadMediabunny = () => (mbPromise = mbPromise || import(MEDIABUNNY).catch((e) => { mbPromise = null; throw e; }));
+// ¿Puede este dispositivo generar el vídeo? (WebCodecs + codificador H.264). Se comprueba al abrir «Compartir serie».
+async function canMakeOverlayVideo() {
+  if (!window.VideoEncoder || !window.VideoDecoder) return false;
+  try { const MB = await loadMediabunny(); return await MB.canEncodeVideo('avc', { width: 720, height: 1280 }); } catch (e) { return false; }
 }
-// Re-codifica el vídeo dibujando cada fotograma en un canvas con la información encima. Tarda lo que dura el clip.
 async function makeOverlayVideo(videoBlob, inf, onProgress, cancel) {
-  const mime = pickRecorderMime();
-  if (!mime) throw new Error('Este navegador no puede grabar vídeo (MediaRecorder).');
-  const url = URL.createObjectURL(videoBlob);
-  const v = document.createElement('video');
-  v.playsInline = true; v.preload = 'auto'; v.src = url;
-  let ac = null;
-  try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { /* sin audio */ }
-  // Iniciar la reproducción aún dentro del toque del usuario (requisito de iOS para el audio).
-  try { await v.play(); } catch (e) { v.muted = true; await v.play(); }
-  v.pause();
-  if (!v.videoWidth) await new Promise((res) => { v.onloadedmetadata = res; });
-  v.currentTime = 0;
-  const scale = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight));
-  const W = Math.round(v.videoWidth * scale / 2) * 2, H = Math.round(v.videoHeight * scale / 2) * 2;
+  const MB = await loadMediabunny();
+  const input = new MB.Input({ source: new MB.BlobSource(videoBlob), formats: MB.ALL_FORMATS });
+  const vt = await input.getPrimaryVideoTrack();
+  if (!vt) throw new Error('El archivo no tiene imagen de vídeo.');
+  const dw = await vt.getDisplayWidth(), dh = await vt.getDisplayHeight(), k = Math.min(1, OVERLAY_MAX / Math.max(dw, dh));
+  const W = Math.round(dw * k / 2) * 2, H = Math.round(dh * k / 2) * 2; // H.264 necesita medidas pares
+  if (!(await MB.canEncodeVideo('avc', { width: W, height: H }))) throw new Error('Este móvil no puede crear vídeos MP4 (H.264). Usa «Vídeo original + imagen».');
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d');
-  const stream = cv.captureStream(30);
-  if (ac && !v.muted) {
-    try {
-      const src = ac.createMediaElementSource(v), dest = ac.createMediaStreamDestination();
-      src.connect(dest); dest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
-    } catch (e) { /* sin audio */ }
-  }
-  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 5e6 });
-  const chunks = [];
-  rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
-  const stopped = new Promise((res) => { rec.onstop = res; });
-  let raf = 0;
-  const draw = () => {
-    ctx.drawImage(v, 0, 0, W, H); drawOverlay(ctx, W, H, inf);
-    if (v.duration) onProgress(Math.min(1, v.currentTime / v.duration));
-    if (cancel.cancelled) { v.pause(); if (rec.state !== 'inactive') rec.stop(); return; }
-    if (!v.ended) raf = requestAnimationFrame(draw);
-  };
-  draw();
-  rec.start(250);
-  const ended = new Promise((res) => { v.onended = res; });
-  await v.play();
-  raf = requestAnimationFrame(draw);
-  await Promise.race([ended, new Promise((res) => { const t = setInterval(() => { if (cancel.cancelled) { clearInterval(t); res(); } }, 200); })]);
-  cancelAnimationFrame(raf); draw();
-  if (rec.state !== 'inactive') rec.stop();
-  await stopped;
-  stream.getTracks().forEach((t) => t.stop());
-  if (ac) ac.close().catch(() => {});
-  URL.revokeObjectURL(url);
-  if (cancel.cancelled) throw Object.assign(new Error('Cancelado'), { name: 'AbortError' });
-  return new Blob(chunks, { type: mime.split(';')[0] });
+  const output = new MB.Output({ format: new MB.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new MB.BufferTarget() });
+  const conv = await MB.Conversion.init({
+    input, output,
+    video: {
+      codec: 'avc', quality: MB.QUALITY_HIGH, forceTranscode: true, processedWidth: W, processedHeight: H,
+      // Cada fotograma: la imagen (ya girada según el móvil) y los datos encima.
+      process: (sample) => { sample.draw(ctx, 0, 0, W, H); drawOverlay(ctx, W, H, inf); return cv; },
+    },
+    // Sonido: se copia tal cual si ya es AAC (lo normal en vídeos del móvil); si no, se convierte a AAC si se puede.
+    audio: { codec: 'aac' },
+  });
+  if (!conv.isValid) throw new Error('No se puede convertir este vídeo (' + conv.discardedTracks.map((t) => t.reason).join(', ') + ').');
+  const noAudio = conv.discardedTracks.some((t) => t.track.isAudioTrack?.() ?? t.track.type === 'audio');
+  conv.onProgress = (f) => onProgress(f);
+  const watch = setInterval(() => { if (cancel.cancelled) conv.cancel(); }, 200);
+  try { await conv.execute(); } catch (e) {
+    if (cancel.cancelled || e?.name === 'ConversionCanceledError') throw Object.assign(new Error('Cancelado'), { name: 'AbortError' });
+    throw e;
+  } finally { clearInterval(watch); }
+  const out = new Blob([output.target.buffer], { type: 'video/mp4' });
+  out.noAudio = noAudio;
+  return out;
 }
 
 /* ---------- Menú de la serie ---------- */

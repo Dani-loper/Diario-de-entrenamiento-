@@ -40,6 +40,7 @@ const ICONS = {
   stop: '<rect x="6" y="6" width="12" height="12" rx="1.5"/>',
   link: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>',
   plate: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/>',
+  back: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
   bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
   hourglass: '<path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9"/>',
 };
@@ -406,7 +407,7 @@ function render() {
   const bar = r.name === 'users' || r.name === 'report' ? '' : `<div class="userbar"><button class="userchip" data-action="go-users" aria-label="Usuario activo: ${esc(u.name)}. Cambiar de usuario">${avatar(u, 26)}<span>${esc(u.name)}</span><span class="muted">▾</span></button></div>`;
   renderMemo = {};
   app.dataset.view = r.name; // en pantallas grandes, cada pantalla tiene su ancho y sus columnas (styles.css)
-  try { app.innerHTML = bar + view(r.id); } finally { renderMemo = null; }
+  try { app.innerHTML = bar + view(r.id) + backPillHTML(r); } finally { renderMemo = null; }
   if (r.name === 'settings' && window.fillVideoStats) fillVideoStats();
   if (r.name === 'settings' && window.fillSnapList) fillSnapList();
   if (r.name === 'settings' && window.fillStorageInfo) fillStorageInfo();
@@ -415,6 +416,35 @@ function render() {
 function rerender() { const y = scrollY; render(); scrollTo(0, y); }
 // Al cambiar de pantalla (también con «atrás») se cierra cualquier ventana abierta.
 window.addEventListener('hashchange', () => { if (modal.open) modal.close(); render(); scrollTo(0, 0); });
+
+/* ---------- Botón «Volver a la sesión» ----------
+ * Fuera de la pantalla de la sesión, si hay una sesión abierta de hoy, una píldora flotante lleva de vuelta al último
+ * ejercicio tocado (p. ej. tras mirar el historial o el 1RM entre series). Si la app se reinició y no se sabe, al de la
+ * última serie marcada; si no hay ninguna, al primero con series pendientes. */
+const openSessionToday = () => sortedSessions().find((s) => !s.endedAt && s.date === todayISO()) || null;
+function lastExerciseIdx(s) {
+  if (ui.lastEx?.sid === s.id && s.exercises[ui.lastEx.i]) return ui.lastEx.i;
+  let best = -1, t = 0;
+  s.exercises.forEach((e, i) => e.sets.forEach((x) => { if (x.done && (x.doneAt || 0) >= t) { t = x.doneAt || 0; best = i; } }));
+  if (best >= 0) return best;
+  const pending = s.exercises.findIndex((e) => e.sets.some((x) => !x.done));
+  return pending >= 0 ? pending : s.exercises.length - 1;
+}
+// Solo en pantallas de consulta rápida; en los editores (tablas, mesociclos, informe) taparía botones.
+const BACK_PILL_VIEWS = ['sessions', 'exercises', 'exercise', 'records', 'analysis', 'settings'];
+function backPillHTML(r) {
+  if (!BACK_PILL_VIEWS.includes(r.name)) return '';
+  const s = openSessionToday(); if (!s) return '';
+  const i = lastExerciseIdx(s), name = i >= 0 ? exById(s.exercises[i].exerciseId)?.name : null;
+  return `<button class="back-pill" data-action="back-to-session" data-id="${s.id}" data-i="${i}" aria-label="Volver a la sesión${name ? ': ' + esc(name) : ''}">${ic('back')}<span>${name ? esc(name) : 'Sesión'}</span></button>`;
+}
+// Recuerda el último ejercicio tocado en la sesión (cualquier botón o casilla con su índice).
+['click', 'input'].forEach((ev) => document.addEventListener(ev, (e) => {
+  if (route().name !== 'session') return;
+  const el = e.target.closest?.('[data-i], [data-set], [data-ex]'); if (!el) return;
+  const i = el.dataset.i ?? el.dataset.set?.split(':')[0] ?? el.dataset.ex;
+  const s = currentSession(); if (s && i != null && !Number.isNaN(+i)) ui.lastEx = { sid: s.id, i: +i };
+}, true));
 
 /* ---------- Vistas ---------- */
 /* ---------- Métricas por tipo de ejercicio ---------- */
@@ -2417,15 +2447,22 @@ const actions = {
   // Compartir una serie
   'share-set': (el) => {
     const i = +el.dataset.i, j = +el.dataset.j, sess = currentSession(), set = sess.exercises[i].sets[j];
-    const canVideo = !!(set.videoId && pickRecorderMime() && HTMLCanvasElement.prototype.captureStream);
-    // Precarga: al pulsar «Vídeo» la reproducción debe empezar sin esperas para que iOS permita el audio.
     ui.prefetched = null;
-    if (set.videoId) videoGet(set.videoId).then((r) => { ui.prefetched = r; }).catch(() => {});
+    if (set.videoId) {
+      videoGet(set.videoId).then((r) => { ui.prefetched = r; }).catch(() => {});
+      // ¿Puede este móvil generar el vídeo (WebCodecs + H.264)? Si no, se indica y queda «Vídeo original + imagen».
+      canMakeOverlayVideo().then((ok) => {
+        const b = $('#share-video-btn'), n = $('#share-video-note'); if (!b || ok) return;
+        b.disabled = true; if (n) n.textContent = 'Este móvil no puede generar el vídeo con los datos. Usa «Vídeo original + imagen».';
+      });
+    }
     openModal(`<div class="row"><h3 class="spacer">Compartir serie</h3><button class="ghost" data-action="close-modal" aria-label="Cerrar">✕</button></div>
       <pre class="share-preview">${esc(setText(setInfo(sess, i, j)))}</pre>
       <div style="display:grid;gap:8px">
-        ${set.videoId ? `<button class="primary" data-action="share-video" data-i="${i}" data-j="${j}" ${canVideo ? '' : 'disabled'}>${ic('video')} Vídeo con los datos encima</button>
-          ${canVideo ? '<div class="muted small">Se re-codifica en el móvil: tarda lo mismo que dura el vídeo.</div>' : '<div class="muted small">Este navegador no puede generar vídeo; usa la imagen.</div>'}` : ''}
+        ${set.videoId ? `<button class="primary" id="share-video-btn" data-action="share-video" data-i="${i}" data-j="${j}">${ic('video')} Vídeo con los datos encima</button>
+          <div class="muted small" id="share-video-note">Se genera en el móvil (MP4, compatible con WhatsApp). Puede tardar algo más de lo que dura el vídeo.</div>
+          <button data-action="share-both" data-i="${i}" data-j="${j}">${ic('share')} Vídeo original + imagen con los datos</button>
+          <div class="muted small">Al momento y con la calidad original: se envían los dos archivos juntos.</div>` : ''}
         <button class="${set.videoId ? '' : 'primary'}" data-action="share-image" data-i="${i}" data-j="${j}">${ic('image')} Imagen con los datos${set.videoId ? ' (fotograma del vídeo)' : ''}</button>
         <button data-action="share-text" data-i="${i}" data-j="${j}">${ic('note')} Solo texto</button>
       </div>
@@ -2462,10 +2499,30 @@ const actions = {
       const ext = out.type.includes('mp4') ? 'mp4' : 'webm';
       const url = URL.createObjectURL(out); ui.modalUrls = [...(ui.modalUrls || []), url];
       showShareResult(out, `${fileSafe(inf.title)}-${sess.date}-serie${j + 1}.${ext}`, 'Vídeo listo',
-        `<video class="share-img" src="${url}" controls playsinline></video>${ext === 'webm' ? '<div class="mismatch">Formato WebM: algunas apps (p. ej. WhatsApp) pueden no aceptarlo. Si falla, comparte la imagen.</div>' : ''}`);
+        `<video class="share-img" src="${url}" controls playsinline></video><div class="muted small">MP4 · ${fmt(out.size / 1048576, 1)} MB${out.noAudio ? ' · sin sonido (este móvil no pudo convertir el audio)' : ''}</div>`);
     } catch (e) { if (e.name !== 'AbortError') { closeModal(); alert('No se pudo generar el vídeo: ' + e.message); } else closeModal(); }
   },
   'cancel-gen': () => { if (ui.genCancel) ui.genCancel.cancelled = true; },
+  'back-to-session': (el) => {
+    const i = +el.dataset.i;
+    location.hash = `#/session/${el.dataset.id}`;
+    // Tras pintar la sesión, al ejercicio (con un destello para encontrarlo).
+    setTimeout(() => { const c = document.querySelector(`[data-ex="${i}"]`); if (!c) return; c.scrollIntoView({ block: 'start' }); scrollBy(0, -12); c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 1200); }, 60);
+  },
+  // Vídeo original (tal cual lo grabó el móvil) + imagen con los datos, en un solo envío.
+  'share-both': async (el) => {
+    const i = +el.dataset.i, j = +el.dataset.j, sess = currentSession(), set = sess.exercises[i].sets[j];
+    const inf = setInfo(sess, i, j), base = `${fileSafe(inf.title)}-${sess.date}-serie${j + 1}`;
+    openModal('<div class="gen"><div class="spinner"></div>Preparando los archivos…</div>');
+    try {
+      const rec = ui.prefetched?.id === set.videoId ? ui.prefetched : await videoGet(set.videoId);
+      if (!rec) throw new Error('El vídeo ya no está en este dispositivo.');
+      const ext = /mp4/.test(rec.type) ? 'mp4' : /quicktime/.test(rec.type) ? 'mov' : /webm/.test(rec.type) ? 'webm' : (rec.name?.split('.').pop() || 'mp4');
+      const files = [new File([rec.blob], `${base}.${ext}`, { type: rec.type || 'video/mp4' }), new File([await makeSetImage(inf, rec.blob)], `${base}.jpg`, { type: 'image/jpeg' })];
+      closeModal();
+      await shareFiles(files, setText(inf));
+    } catch (e) { closeModal(); if (!/cancel|abort/i.test(e?.message || e?.name || '')) alert('No se pudo compartir: ' + (e?.message || e)); }
+  },
   'share-file': () => shareFile(),
   // Tutoriales
   'yt': (el) => openModal(youtubeHTML(exById(el.dataset.id))),
