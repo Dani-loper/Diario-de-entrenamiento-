@@ -2417,15 +2417,22 @@ const actions = {
   // Compartir una serie
   'share-set': (el) => {
     const i = +el.dataset.i, j = +el.dataset.j, sess = currentSession(), set = sess.exercises[i].sets[j];
-    const canVideo = !!(set.videoId && pickRecorderMime() && HTMLCanvasElement.prototype.captureStream);
-    // Precarga: al pulsar «Vídeo» la reproducción debe empezar sin esperas para que iOS permita el audio.
     ui.prefetched = null;
-    if (set.videoId) videoGet(set.videoId).then((r) => { ui.prefetched = r; }).catch(() => {});
+    if (set.videoId) {
+      videoGet(set.videoId).then((r) => { ui.prefetched = r; }).catch(() => {});
+      // ¿Puede este móvil generar el vídeo (WebCodecs + H.264)? Si no, se indica y queda «Vídeo original + imagen».
+      canMakeOverlayVideo().then((ok) => {
+        const b = $('#share-video-btn'), n = $('#share-video-note'); if (!b || ok) return;
+        b.disabled = true; if (n) n.textContent = 'Este móvil no puede generar el vídeo con los datos. Usa «Vídeo original + imagen».';
+      });
+    }
     openModal(`<div class="row"><h3 class="spacer">Compartir serie</h3><button class="ghost" data-action="close-modal" aria-label="Cerrar">✕</button></div>
       <pre class="share-preview">${esc(setText(setInfo(sess, i, j)))}</pre>
       <div style="display:grid;gap:8px">
-        ${set.videoId ? `<button class="primary" data-action="share-video" data-i="${i}" data-j="${j}" ${canVideo ? '' : 'disabled'}>${ic('video')} Vídeo con los datos encima</button>
-          ${canVideo ? '<div class="muted small">Se re-codifica en el móvil: tarda lo mismo que dura el vídeo.</div>' : '<div class="muted small">Este navegador no puede generar vídeo; usa la imagen.</div>'}` : ''}
+        ${set.videoId ? `<button class="primary" id="share-video-btn" data-action="share-video" data-i="${i}" data-j="${j}">${ic('video')} Vídeo con los datos encima</button>
+          <div class="muted small" id="share-video-note">Se genera en el móvil (MP4, compatible con WhatsApp). Puede tardar algo más de lo que dura el vídeo.</div>
+          <button data-action="share-both" data-i="${i}" data-j="${j}">${ic('share')} Vídeo original + imagen con los datos</button>
+          <div class="muted small">Al momento y con la calidad original: se envían los dos archivos juntos.</div>` : ''}
         <button class="${set.videoId ? '' : 'primary'}" data-action="share-image" data-i="${i}" data-j="${j}">${ic('image')} Imagen con los datos${set.videoId ? ' (fotograma del vídeo)' : ''}</button>
         <button data-action="share-text" data-i="${i}" data-j="${j}">${ic('note')} Solo texto</button>
       </div>
@@ -2462,10 +2469,24 @@ const actions = {
       const ext = out.type.includes('mp4') ? 'mp4' : 'webm';
       const url = URL.createObjectURL(out); ui.modalUrls = [...(ui.modalUrls || []), url];
       showShareResult(out, `${fileSafe(inf.title)}-${sess.date}-serie${j + 1}.${ext}`, 'Vídeo listo',
-        `<video class="share-img" src="${url}" controls playsinline></video>${ext === 'webm' ? '<div class="mismatch">Formato WebM: algunas apps (p. ej. WhatsApp) pueden no aceptarlo. Si falla, comparte la imagen.</div>' : ''}`);
+        `<video class="share-img" src="${url}" controls playsinline></video><div class="muted small">MP4 · ${fmt(out.size / 1048576, 1)} MB${out.noAudio ? ' · sin sonido (este móvil no pudo convertir el audio)' : ''}</div>`);
     } catch (e) { if (e.name !== 'AbortError') { closeModal(); alert('No se pudo generar el vídeo: ' + e.message); } else closeModal(); }
   },
   'cancel-gen': () => { if (ui.genCancel) ui.genCancel.cancelled = true; },
+  // Vídeo original (tal cual lo grabó el móvil) + imagen con los datos, en un solo envío.
+  'share-both': async (el) => {
+    const i = +el.dataset.i, j = +el.dataset.j, sess = currentSession(), set = sess.exercises[i].sets[j];
+    const inf = setInfo(sess, i, j), base = `${fileSafe(inf.title)}-${sess.date}-serie${j + 1}`;
+    openModal('<div class="gen"><div class="spinner"></div>Preparando los archivos…</div>');
+    try {
+      const rec = ui.prefetched?.id === set.videoId ? ui.prefetched : await videoGet(set.videoId);
+      if (!rec) throw new Error('El vídeo ya no está en este dispositivo.');
+      const ext = /mp4/.test(rec.type) ? 'mp4' : /quicktime/.test(rec.type) ? 'mov' : /webm/.test(rec.type) ? 'webm' : (rec.name?.split('.').pop() || 'mp4');
+      const files = [new File([rec.blob], `${base}.${ext}`, { type: rec.type || 'video/mp4' }), new File([await makeSetImage(inf, rec.blob)], `${base}.jpg`, { type: 'image/jpeg' })];
+      closeModal();
+      await shareFiles(files, setText(inf));
+    } catch (e) { closeModal(); if (!/cancel|abort/i.test(e?.message || e?.name || '')) alert('No se pudo compartir: ' + (e?.message || e)); }
+  },
   'share-file': () => shareFile(),
   // Tutoriales
   'yt': (el) => openModal(youtubeHTML(exById(el.dataset.id))),

@@ -66,6 +66,11 @@ Los puntos con ⚠️ son los de más riesgo: empieza por ellos.
 - [ ] Ajustes › Vídeos: mira **cuánto ocupa**. Si un minuto pasa de 150 MB, baja la calidad en la cámara del móvil.
 - [ ] **⋯ › Guardar en el móvil** → menú de compartir → «Guardar en Archivos» o Drive.
 - [ ] **⋯ › Compartir serie › Imagen con los datos** → se genera la imagen y se abre el menú de compartir.
+- [ ] ⚠️ **⋯ › Compartir serie › Vídeo con los datos encima**:
+  - la barra de progreso llega al 100 %;
+  - el vídeo se ve fluido en la vista previa;
+  - envíalo por WhatsApp: se envía, se descarga en la conversación y se reproduce entero, con sonido.
+- [ ] **⋯ › Compartir serie › Vídeo original + imagen** → WhatsApp recibe los dos archivos.
 
 ## 7. Copias
 - [ ] ⚠️ Ajustes › Copia de seguridad › **Copia automática en el móvil** está marcada. **Guardar una copia ahora** → «Última: hoy a las…». En Android 10 o anterior, acepta el permiso.
