@@ -11,7 +11,8 @@ const CONTACT_EMAIL = 'tarima.app@proton.me';
 const BETA_KEY = 'diario-entreno.aviso-prueba';
 const BETA_TEXT = `<b>Tarima está en fase de prueba.</b> Hoy todo es gratis. Más adelante algunas funciones avanzadas serán de pago;
   el registro de entrenamientos, el modo sencillo, tu historial y exportar tus datos serán <b>siempre gratis</b>.
-  Quienes la usáis ahora sois <b>fundadores</b> y tendréis las funciones de pago sin coste.`;
+  Quienes la usáis ahora sois <b>fundadores</b>: si conserváis la marca de fundador cuando salga el plan Pro, tendréis sus
+  funciones sin coste. La marca se guarda en este móvil y viaja en las copias de seguridad.`;
 const betaSeen = () => { try { return !!localStorage.getItem(BETA_KEY); } catch (e) { return true; } };
 const betaDone = () => { try { localStorage.setItem(BETA_KEY, '1'); } catch (e) { /* nada */ } };
 

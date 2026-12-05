@@ -51,7 +51,7 @@ TUS DATOS SON TUYOS
 • Exporta o importa tus datos cuando quieras.
 
 FASE DE PRUEBA
-Tarima está empezando. Hoy todo es gratis. Lo básico (registrar entrenamientos, el historial y exportar tus datos) será siempre gratis. Quienes la usen ahora tendrán como fundadores las funciones de pago que lleguen más adelante.
+Tarima está empezando. Hoy todo es gratis. Lo básico (registrar entrenamientos, el historial y exportar tus datos) será siempre gratis. Quienes la usen ahora son fundadores: si conservan la marca de fundador cuando salga el plan Pro, tendrán sus funciones sin coste.
 
 ¿Echas algo en falta o algo no funciona? Escribe a tarima.app@proton.me o usa Ajustes › Acerca de › Enviar comentarios.
 
