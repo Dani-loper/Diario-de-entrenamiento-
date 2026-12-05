@@ -612,3 +612,6 @@ body.timer-on .back-pill { bottom: calc(152px + var(--sa-bottom)); }
 .card.flash { animation: flash 1.2s ease-out; }
 @keyframes flash { 0% { box-shadow: 0 0 0 3px var(--accent); } 100% { box-shadow: 0 0 0 3px transparent; } }
 @media print { .back-pill { display: none !important; } }
+/* Objetivo por %1RM en el menú de la serie */
+.pct-box { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--card2); }
+.pct-box summary { cursor: pointer; }

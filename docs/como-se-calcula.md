@@ -155,6 +155,25 @@ Ejemplo de sesión nueva el 22 nov:
   - Si hoy hubieras ido más fuerte, la sugerencia subiría.
   - Es la forma de autorregular: el peso se ajusta a cómo estás ese día.
 
+## 9 bis. Objetivo por % del 1RM (modo avanzado)
+
+En el menú ⋯ de una serie sin hacer se elige un % y un RIR:
+
+> **Peso = 1RM de referencia × %**, redondeado a tus discos
+> **Repeticiones** = las que da la tabla RTS para ese % menos el RIR
+
+**El 1RM de referencia** está en la ficha del ejercicio:
+- por defecto, el **estimado** (el mejor de los últimos 120 días);
+- o uno **fijado a mano**, como un máximo probado o tu «training max».
+
+Lo usan también las tablas que llevan %.
+
+Ejemplo con un 1RM fijado a 120 kg, al 80 % y a RIR 2:
+- 120 × 0,80 = **96, que redondea a 95 kg**;
+- en la tabla, el 80 % corresponde a unas 7,5 repeticiones al fallo; menos 2 de RIR, salen **≈ 6 repeticiones**.
+
+Si el % y el RIR no encajan (por ejemplo, 97 % a RIR 3: no queda ninguna repetición), la app lo avisa. La prueba `tests/e2e/47-porcentaje-1rm.js` comprueba este ejemplo.
+
 ## 10. Calentamiento (botón del disco)
 
 Rampa hacia el peso de trabajo, redondeada al incremento mínimo y con la barra (20 kg) primero:

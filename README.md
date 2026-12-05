@@ -4,6 +4,7 @@ PWA (app web instalable) para registrar sesiones de musculación y fitness desde
 
 ## Funciones
 - **En el PC** (navegador o «Instalar app» en Chrome o Edge): a partir de 1024 px, menú lateral y dos columnas en Calendario, Progreso y la ficha de cada ejercicio, pensado para que el entrenador analice y prepare tablas o mesociclos. Intro pasa a la casilla siguiente al anotar series. Los datos de cada navegador son independientes: se pasan con los archivos de exportar e importar.
+- **Objetivo por % del 1RM** (modo avanzado): en el menú ⋯ de una serie, eliges % y RIR y la app pone el peso (redondeado a tus discos) y las repeticiones que corresponden según la tabla RTS. El **1RM de referencia** de cada ejercicio puede ser el estimado o uno fijado a mano (máximo probado o «training max»); también lo usan las tablas con %.
 - **Volver a la sesión**: con una sesión abierta de hoy, en las demás pantallas aparece un botón flotante con el último ejercicio tocado que lleva directamente a él.
 - **Informe de error** (Ajustes › Acerca de): la app guarda los últimos 30 errores en el dispositivo; «Copiar informe» o «Enviar…» manda la versión, el dispositivo, recuentos y los errores, sin nombres ni datos de entrenamiento.
 - **Recorrido de primeros pasos**: la primera vez, explicaciones breves sobre el calendario, cómo empezar una sesión y cómo registrar una serie (peso, repeticiones, RIR, ✓, tipo de serie). Se puede saltar y repetir en Ajustes › Acerca de.

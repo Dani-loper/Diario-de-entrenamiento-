@@ -52,6 +52,10 @@ Los puntos con ⚠️ son los de más riesgo: empieza por ellos.
 - [ ] Con la sesión abierta, ve a Progreso: abajo a la derecha aparece el **botón con el último ejercicio** → te lleva de vuelta a él.
 - [ ] Mientras la sesión está abierta, el **resumen** sale plegado. **Finalizar sesión** → se ve completo.
 
+## 4 bis. Objetivo por % del 1RM (modo avanzado)
+- [ ] Ficha de un ejercicio › **1RM de referencia** › Fijar a mano (p. ej. tu máximo). La tabla de cargas cambia.
+- [ ] En una serie sin hacer: **⋯ › Objetivo por % del 1RM** → 80 % y RIR 2 → muestra el peso y ≈ repeticiones → **A esta y las siguientes**.
+
 ## 5. Cronómetro de descanso (Ajustes › Descansos)
 - [ ] **Se inicia solo:** marca ✓ → arranca. **Parar** → se rellena el descanso de la serie.
 - [ ] **Lo inicio yo:** marca ✓ → no arranca. Aparece **Iniciar** en esa serie → tócalo → arranca.

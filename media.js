@@ -185,11 +185,62 @@ function setMenuHTML(sess, i, j) {
            <div class="grid2"><button data-action="video-pick" data-src="cam" data-i="${i}" data-j="${j}">${ic('video')} Grabar otro</button><button data-action="video-pick" data-src="gal" data-i="${i}" data-j="${j}">${ic('image')} Elegir otro</button></div>
            <button class="danger" data-action="video-del" data-i="${i}" data-j="${j}">${ic('trash')} Borrar vídeo</button>`
         : `<div class="grid2"><button data-action="video-pick" data-src="cam" data-i="${i}" data-j="${j}">${ic('video')} Grabar vídeo</button><button data-action="video-pick" data-src="gal" data-i="${i}" data-j="${j}">${ic('image')} De la galería</button></div>`}
+      ${pctBoxHTML(sess, i, j)}
       <button class="primary" data-action="share-set" data-i="${i}" data-j="${j}">${ic('share')} Compartir serie</button>
       <button class="danger" data-action="del-set" data-i="${i}" data-j="${j}">Borrar serie</button>
     </div>
     <div class="muted small" style="margin-top:10px">Los vídeos se guardan dentro de la app en este dispositivo y no se incluyen en la copia de seguridad. Usa «Guardar en el móvil» para conservarlos en Fotos o Archivos.</div>`;
 }
+/* Objetivo por %1RM (modo avanzado, serie sin hacer de un ejercicio con peso): se elige el % y el RIR y la app
+ * calcula el peso (sobre el 1RM de referencia, redondeado a los discos) y las repeticiones que corresponden según la
+ * tabla RTS. Se aplica como objetivo de la serie, igual que una tabla: cuenta cuando se marca con ✓. */
+function pctPlan(exId, pct, rir) {
+  const ref = refOneRM(exId); if (!ref || !(pct > 0)) return { ref };
+  const w = roundStep(ref.v * pct / 100), reps = repsForPct(pct, rir);
+  return { ref, w, reps, ok: reps >= 1 && reps <= 12 };
+}
+function pctOutHTML(exId, pct, rir) {
+  const P = pctPlan(exId, pct, rir);
+  if (!P.ref) return '<span class="mismatch">Sin 1RM de referencia: registra alguna serie de este ejercicio o fíjalo en su ficha.</span>';
+  if (!P.w) return `<span class="muted">Escribe el % (p. ej. 80) sobre ${fmt(P.ref.v)} kg ${P.ref.manual ? '(fijado)' : '(estimado)'}.</span>`;
+  if (!P.ok) return `<span class="mismatch">${fmt(pct)} % a RIR ${rir} no encaja (serían ${P.reps} repeticiones): baja el % o el RIR.</span>`;
+  return `${fmt(pct)} % de ${fmt(P.ref.v)} kg ${P.ref.manual ? '(fijado)' : '(estimado)'} = <b>${fmt(P.w)} kg</b> · ≈ <b>${P.reps} reps</b> a RIR ${rir}`;
+}
+function pctBoxHTML(sess, i, j) {
+  const ex = sess.exercises[i], set = ex.sets[j], def = exById(ex.exerciseId);
+  if (isSimple() || !def || def.mode !== 'wr' || set.done || set.type === 'C' || !window.refOneRM) return '';
+  const pct = set.target?.pct ?? ui.pctLast?.pct ?? '', rir = set.target?.rir ?? ui.pctLast?.rir ?? 2;
+  return `<details class="pct-box" ${set.target?.pct ? 'open' : ''}><summary><b>Objetivo por % del 1RM</b> ${info('ref1rm')}</summary>
+      <div class="grid2" style="margin-top:8px">
+        <div><label>% del 1RM</label><input id="pct-in" type="text" inputmode="decimal" autocomplete="off" value="${pct === '' ? '' : decIn(pct)}" placeholder="p. ej. 80" data-ex-id="${def.id}"></div>
+        <div><label>RIR</label><select id="pct-rir">${[0, 1, 2, 3].map((r) => `<option value="${r}" ${+rir === r ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
+      </div>
+      <div id="pct-out" class="small" style="margin:8px 0">${pctOutHTML(def.id, num(pct), +rir)}</div>
+      <div class="grid2"><button data-action="pct-apply" data-i="${i}" data-j="${j}">Aplicar a esta serie</button><button data-action="pct-apply" data-i="${i}" data-j="${j}" data-all="1">A esta y las siguientes</button></div>
+    </details>`;
+}
+document.addEventListener('input', (e) => {
+  if (e.target.id !== 'pct-in' && e.target.id !== 'pct-rir') return;
+  const exId = $('#pct-in').dataset.exId, out = $('#pct-out');
+  if (out) out.innerHTML = pctOutHTML(exId, num($('#pct-in').value), +$('#pct-rir').value);
+});
+document.addEventListener('change', (e) => { if (e.target.id === 'pct-rir') e.target.dispatchEvent(new Event('input', { bubbles: true })); });
+Object.assign(actions, {
+  'pct-apply': (el) => {
+    const s = currentSession(), i = +el.dataset.i, j = +el.dataset.j, ex = s.exercises[i], def = exById(ex.exerciseId);
+    const pct = num($('#pct-in').value), rir = +$('#pct-rir').value, P = pctPlan(def.id, pct, rir);
+    if (!P.w || !P.ok) return toast(!P.ref ? 'Sin 1RM de referencia' : 'Revisa el % y el RIR');
+    ui.pctLast = { pct, rir };
+    // Esta serie y, si se pide, las siguientes sin hacer (sin calentamientos).
+    const targets = ex.sets.map((x, k) => ({ x, k })).filter(({ x, k }) => (k === j || (el.dataset.all && k > j)) && !x.done && x.type !== 'C');
+    for (const { x } of targets) {
+      Object.assign(x, { w: P.w, reps: P.reps, rir, target: { reps: String(P.reps), rir, pct: Math.round(pct * 10) / 10, auto: false } });
+      if (intensityOf(def) !== 'rir') x.rpe = 10 - rir;
+    }
+    save(); closeModal(); rerender();
+    toast(`${fmt(pct)} % → ${fmt(P.w)} kg × ${P.reps} @ RIR ${rir}${targets.length > 1 ? ` (${targets.length} series)` : ''}`);
+  },
+});
 async function openSetMenu(i, j) {
   const sess = currentSession(); if (!sess) return;
   openModal(setMenuHTML(sess, i, j));

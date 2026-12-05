@@ -1006,7 +1006,11 @@ const GLOSSARY = {
     <p>El coeficiente <b>r de Pearson</b> va de −1 a 1: 1 = cuando una variable sube, la otra también, siempre; −1 = sube una y baja la otra; 0 = sin relación lineal.</p>
     <p>Orientativo: |r| &lt; 0,3 débil; 0,3-0,5 moderada; &gt; 0,5 fuerte. <b>Correlación no implica causa.</b></p>`],
   causation: ['Correlación no es causa', `<p>Que rindas peor los días que marcas «Dormí mal» no prueba que el sueño sea la causa: puede coincidir con estrés, peor alimentación… O puedes marcarlo <i>porque</i> la sesión fue mal. Para reducir este sesgo, <b>marca los factores antes de entrenar</b>.</p>`],
-  load_table: ['Tabla de cargas', `<p>Peso aproximado que podrías mover para cada número de repeticiones <b>llevando la serie al fallo</b> (RPE 10 / RIR 0), calculado con tu mejor 1RM estimado y la tabla RTS, y redondeado a 2,5 kg. Para series a RIR 2, súmale 2 a las repeticiones.</p>`],
+  ref1rm: ['1RM de referencia', `
+    <p>El 1RM sobre el que se calculan los <b>porcentajes</b>: el objetivo por %1RM de una serie y las tablas con %.</p>
+    <p><b>Estimado</b> (por defecto): tu mejor 1RM estimado de los últimos 120 días. Cambia según entrenas, así que el 80 % de hoy puede no pesar lo mismo que el de hace un mes.</p>
+    <p><b>Fijado a mano</b>: un máximo que hayas probado o tu «training max» (p. ej. el 90 % del máximo, como en 5/3/1). Los programas por porcentajes se escriben pensando en una referencia fija durante todo el bloque; cámbiala cuando empieces otro.</p>`],
+  load_table: ['Tabla de cargas', `<p>Peso aproximado que podrías mover para cada número de repeticiones <b>llevando la serie al fallo</b> (RPE 10 / RIR 0), calculado con tu mejor 1RM estimado (o con tu 1RM de referencia, si lo has fijado a mano) y la tabla RTS, y redondeado a tus discos (Ajustes › Pesos y discos). Para series a RIR 2, súmale 2 a las repeticiones.</p>`],
   pct1rm: ['Intensidad relativa (%1RM)', `
     <p>Porcentaje de tu 1RM que supone el peso de una serie, deducido de <b>repeticiones + RIR</b> con la tabla RTS. Ejemplos: 5 reps a RIR 0 ≈ 86%; 5 reps a RIR 2 ≈ 81%; 10 reps a RIR 0 ≈ 74%.</p>
     <p><b>Rango:</b> de 1 a 12 repeticiones y RIR de 0 a 3,5. Con más de 12 repeticiones o más de 3,5 RIR <b>no se calcula</b>.</p>
@@ -1499,9 +1503,20 @@ function viewExercise(id) {
   if (pts.length >= 2) html += `<h2>Evolución · ${m.label} ${def.mode === 'wr' ? info('e1rm_trend') : ''}</h2><div class="card">${window.progressChartHTML ? progressChartHTML(def, hist) : chart(pts)}</div>`;
 
   if (window.sameWeightHTML) html += sameWeightHTML(def, hist);
-  if (best && def.mode === 'wr') {
-    html += `<h2>Tabla de cargas (1RM est. ${fmt(best.v)} kg) ${info('load_table')}</h2><div class="card"><div class="stats">
-      ${[1, 2, 3, 5, 8, 10, 12].map((r) => `<div class="stat"><b>${fmt(Math.round(best.v * RTS[(r - 1) * 2] / 100 / 2.5) * 2.5)} kg</b><span>${r} rep @10</span></div>`).join('')}
+  // 1RM de referencia (modo avanzado): estimado o fijado a mano; lo usan los % de las series y de las tablas.
+  const ref = def.mode === 'wr' && window.refOneRM ? refOneRM(def.id) : null;
+  if (def.mode === 'wr' && !isSimple()) {
+    html += `<h2>1RM de referencia ${info('ref1rm')}</h2><div class="card ref1rm">
+      <div><b style="font-size:1.25rem">${ref ? fmt(ref.v) + ' kg' : '–'}</b>
+        <div class="muted small">${!ref ? 'Sin datos: registra alguna serie o fíjalo a mano.' : ref.manual ? `Fijado a mano el ${shortDate(ref.d, false)}${ref.d.slice(0, 4) !== todayISO().slice(0, 4) ? ' de ' + ref.d.slice(0, 4) : ''}` : 'Estimado: mejor 1RM est. de los últimos 120 días'}</div></div>
+      <div class="${ref?.manual ? 'grid2' : ''}" style="margin-top:8px"><button class="small-btn ${ref?.manual ? '' : 'block'}" data-action="ref1rm-set" data-id="${def.id}">${ref?.manual ? 'Cambiar' : 'Fijar a mano'}</button>
+        ${ref?.manual ? `<button class="small-btn" data-action="ref1rm-clear" data-id="${def.id}">Usar el estimado</button>` : ''}</div>
+      <div class="muted small" style="margin-top:6px">Los porcentajes (objetivo por %1RM de una serie y tablas) se calculan sobre este valor.</div></div>`;
+  }
+  const loadRef = ref?.manual ? ref.v : best?.v; // la tabla de cargas usa la referencia fijada si la hay
+  if (loadRef && def.mode === 'wr') {
+    html += `<h2>Tabla de cargas (${ref?.manual ? 'referencia' : '1RM est.'} ${fmt(loadRef)} kg) ${info('load_table')}</h2><div class="card"><div class="stats">
+      ${[1, 2, 3, 5, 8, 10, 12].map((r) => `<div class="stat"><b>${fmt(roundStep(loadRef * RTS[(r - 1) * 2] / 100))} kg</b><span>${r} rep @10</span></div>`).join('')}
     </div></div>`;
   }
 
@@ -2503,6 +2518,15 @@ const actions = {
     } catch (e) { if (e.name !== 'AbortError') { closeModal(); alert('No se pudo generar el vídeo: ' + e.message); } else closeModal(); }
   },
   'cancel-gen': () => { if (ui.genCancel) ui.genCancel.cancelled = true; },
+  // 1RM de referencia fijado a mano (ficha del ejercicio)
+  'ref1rm-set': (el) => {
+    const def = exById(el.dataset.id), cur = window.refOneRM ? refOneRM(def.id) : null;
+    const v = num(prompt(`1RM de referencia de ${def.name} (kg): un máximo probado o tu «training max».`, cur ? decIn(Math.round(cur.v * 10) / 10) : ''));
+    if (v == null) return;
+    if (v < 1 || v > 600) return alert('Revisa el valor: entre 1 y 600 kg.');
+    def.ref1rm = { v, d: todayISO() }; save(); rerender(); toast(`1RM de referencia: ${fmt(v)} kg`);
+  },
+  'ref1rm-clear': (el) => { delete exById(el.dataset.id).ref1rm; save(); rerender(); toast('Se usa de nuevo el 1RM estimado'); },
   'back-to-session': (el) => {
     const i = +el.dataset.i;
     location.hash = `#/session/${el.dataset.id}`;

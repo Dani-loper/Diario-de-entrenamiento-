@@ -26,6 +26,21 @@ function refE1RM(exerciseId) {
   const cut = isoOf(new Date(Date.now() - 120 * 864e5));
   return maxOf(h.filter((x) => x.sess.date >= cut).map((x) => entryStats(x.entry).best)) || maxOf(h.map((x) => entryStats(x.entry).best));
 }
+// 1RM de referencia de un ejercicio: el fijado a mano por el atleta (un máximo probado o su «training max», que es lo
+// que suelen usar los programas por porcentajes) o, si no hay, el estimado. Lo usan las tablas, el objetivo por %1RM de
+// una serie y la tabla de cargas.
+function refOneRM(exerciseId) {
+  const man = exById(exerciseId)?.ref1rm;
+  if (man?.v) return { v: man.v, manual: true, d: man.d };
+  const v = refE1RM(exerciseId);
+  return v ? { v, manual: false } : null;
+}
+// Repeticiones que corresponden a un %1RM dejando un RIR, según la tabla RTS (80 % a RIR 2 → ≈ 6).
+function repsForPct(pct, rir = 0) {
+  let k = 0;
+  RTS.forEach((p, i) => { if (Math.abs(p - pct) < Math.abs(RTS[k] - pct)) k = i; });
+  return Math.round(k / 2 + 1 - rir);
+}
 const tplSetPct = (ts) => ts.pct != null ? ts.pct : (ts.type !== 'C' && ts.rir != null ? pct1rm({ reps: (parseRepsRange(ts.reps) || [])[0], rir: ts.rir }) : null);
 
 function exerciseFromTemplate(te) {
@@ -44,11 +59,11 @@ function loadTemplateInto(sess, tpl) {
   const missing = [];
   for (const te of tpl.exercises) {
     const def = exerciseFromTemplate(te);
-    const e1 = def.mode === 'wr' ? refE1RM(def.id) : null;
+    const e1 = def.mode === 'wr' ? refOneRM(def.id)?.v : null;
     const sets = te.sets.map((ts) => {
       const [lo] = parseRepsRange(ts.reps) || [null];
       const pct = def.mode === 'wr' ? tplSetPct(ts) : null;
-      const w = pct && e1 ? Math.round((e1 * pct) / 100 / 2.5) * 2.5 : null;
+      const w = pct && e1 ? roundStep((e1 * pct) / 100) : null; // redondeado a los discos de Ajustes
       if (def.mode === 'wr' && pct && !e1 && !missing.includes(def.name)) missing.push(def.name);
       const set = { type: ts.type === 'C' ? 'C' : 'E', w, reps: null, rpe: null, rir: ts.rir ?? null, done: false,
         target: { reps: ts.reps || '', rir: ts.rir ?? null, pct: pct ? Math.round(pct * 10) / 10 : null, auto: ts.pct == null && !!pct } };
