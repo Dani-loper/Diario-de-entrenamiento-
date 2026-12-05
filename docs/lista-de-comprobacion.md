@@ -49,6 +49,7 @@ Los puntos con ⚠️ son los de más riesgo: empieza por ellos.
   - serie 2: 80 × 10 @ RIR 2;
   - sale «¿te quedaban más repeticiones?».
 - [ ] Añade un segundo ejercicio y pulsa **Superserie con el siguiente**. Al marcar ✓ en el primero, el descanso no arranca.
+- [ ] Con la sesión abierta, ve a Progreso: abajo a la derecha aparece el **botón con el último ejercicio** → te lleva de vuelta a él.
 - [ ] Mientras la sesión está abierta, el **resumen** sale plegado. **Finalizar sesión** → se ve completo.
 
 ## 5. Cronómetro de descanso (Ajustes › Descansos)
