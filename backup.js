@@ -111,10 +111,10 @@ function installReminderHTML() {
     <div class="grid2"><button class="primary" data-action="export-all">Guardar copia</button><button class="ghost" data-action="dismiss-install">Ya la tengo instalada</button></div>
   </div>`;
 }
-/* Mudanza de la web: de GitHub Pages (dani-loper.github.io) a Cloudflare Pages. Los datos de una web van ligados a su
+/* Mudanza de la web: de GitHub Pages (dani-loper.github.io) a Cloudflare. Los datos de una web van ligados a su
  * dirección, así que no pasan solos a la nueva: en la antigua se avisa siempre, arriba del calendario, para guardar una
  * copia, abrir la nueva dirección e importarla allí. */
-const NEW_WEB = 'https://tarima.pages.dev/';
+const NEW_WEB = 'https://tarima.tarima-app.workers.dev/';
 const onOldWeb = () => /(^|\.)github\.io$/i.test(location.hostname);
 function moveNoticeHTML() {
   if (!onOldWeb()) return '';

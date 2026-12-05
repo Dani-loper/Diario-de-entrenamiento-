@@ -1,5 +1,5 @@
 'use strict';
-/* Copia los archivos de la app a www/. Es lo que Capacitor empaqueta en la app Android y lo que publica Cloudflare Pages
+/* Copia los archivos de la app a www/. Es lo que Capacitor empaqueta en la app Android y lo que publica Cloudflare
  * (comando de compilación: node scripts/build-web.js · carpeta de salida: www), con la política de privacidad. */
 const fs = require('fs');
 const path = require('path');

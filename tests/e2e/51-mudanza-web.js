@@ -1,4 +1,4 @@
-// Mudanza de la web a Cloudflare Pages:
+// Mudanza de la web a Cloudflare:
 // - en la dirección antigua (github.io) sale arriba del calendario el aviso con «Guardar copia» y la nueva dirección;
 // - en la nueva (u otra cualquiera) no sale;
 // - la compilación web incluye la política de privacidad (Cloudflare publica www/).
@@ -27,8 +27,8 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await p.waitForSelector('.cal');
   await p.waitForSelector('.move-notice');
   const txt = await p.textContent('.move-notice');
-  assert(txt.includes('se muda') && txt.includes('tarima.pages.dev') && txt.includes('Importar JSON') && txt.includes('iPhone'), 'en github.io: aviso de mudanza con los tres pasos');
-  assert(await p.getAttribute('.move-notice a.btn', 'href') === 'https://tarima.pages.dev/', 'botón a la nueva dirección');
+  assert(txt.includes('se muda') && txt.includes('tarima.tarima-app.workers.dev') && txt.includes('Importar JSON') && txt.includes('iPhone'), 'en github.io: aviso de mudanza con los tres pasos');
+  assert(await p.getAttribute('.move-notice a.btn', 'href') === 'https://tarima.tarima-app.workers.dev/', 'botón a la nueva dirección');
   await (await p.$('.move-notice')).screenshot({ path: out + '/51mudanza.png' });
   await p.click('.move-notice [data-action=export-all]');
   await p.waitForSelector('#modal[open]');

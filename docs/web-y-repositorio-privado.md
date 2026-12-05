@@ -25,16 +25,16 @@ Cloudflare ya no ofrece «Pages» al crear un proyecto desde Git: se crea un **W
    | Deploy command | `npx wrangler deploy` |
    | Preview command | `npx wrangler versions upload` (o el que proponga) |
 
-4. Despliega. La dirección será `https://tarima.<subdominio>.workers.dev/`. Comprueba que se abren:
+4. Despliega y, en **Settings › Domains & Routes**, activa **Production**. La dirección será `https://tarima.<subdominio>.workers.dev/`. Comprueba que se abren:
    - la app;
    - `privacidad.html`.
 
 Cada fusión en `main` publica la web sola.
 
-**Después:** cambia `NEW_WEB` en `backup.js` y los enlaces de `docs/google-play/` por la dirección real. Más adelante, un dominio propio (unos 10 €/año) dará una dirección más corta y estable.
+**Hecho:** la dirección es `https://tarima.tarima-app.workers.dev` (subdominio de la cuenta `tarima-app`, interruptor «Production» activado en Settings › Domains & Routes, «Preview» desactivado). Más adelante, un dominio propio (unos 10 €/año) dará una dirección más corta y estable.
 
 ## 2. Ficha de Play
-Política de privacidad: `https://tarima.pages.dev/privacidad.html`. El enlace ya está en `docs/google-play/ficha.md`.
+Política de privacidad: `https://tarima.tarima-app.workers.dev/privacidad.html`. El enlace ya está en `docs/google-play/ficha.md`.
 
 ## 3. Pasar a los testers a Google Play
 - Mientras dure la prueba cerrada, invita a los testers que tienen el APK.

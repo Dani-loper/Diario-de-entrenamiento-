@@ -56,7 +56,7 @@ Es obligatorio: **Google Play no permite que una app se actualice fuera de la ti
 ## 5. Contenido de la app (Política › Contenido de la app)
 | Formulario | Respuesta |
 |---|---|
-| Política de privacidad | https://tarima.pages.dev/privacidad.html |
+| Política de privacidad | https://tarima.tarima-app.workers.dev/privacidad.html |
 | Anuncios | **No** contiene anuncios |
 | Acceso a la app | Todas las funciones están disponibles **sin restricciones**: no hay inicio de sesión |
 | Público objetivo | **18 años o más** (ver nota) |
