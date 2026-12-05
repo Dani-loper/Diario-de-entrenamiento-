@@ -1,7 +1,7 @@
 name: App Android
 # Compila la app Android (Capacitor) con los mismos archivos que la web.
 # - En cada pull request: compila para comprobar que no se rompe (el APK queda como artefacto).
-# - Al fusionar en main: además publica el APK en «Releases» (de este repositorio y del público tarima-releases).
+# - Al fusionar en main: además publica el APK en «Releases» para descargarlo desde el móvil.
 # - Con firma, compila también el AAB para Google Play (artefacto «aab» y adjunto en Releases). Ese AAB lleva
 #   "canal": "play" en version.json: Play no permite que la app se actualice por su cuenta, así que esa versión no
 #   consulta GitHub ni enlaza al APK; las actualizaciones llegan por la tienda.
@@ -91,22 +91,3 @@ jobs:
             Descarga el archivo `.apk` desde el móvil Android y ábrelo para instalar (la primera vez Android pedirá permitir instalar apps de esta fuente).
             Las versiones nuevas se instalan encima sin perder los datos.
             El archivo `.aab` es para subirlo a Google Play Console; no se instala en el móvil.
-      # Repositorio público solo de descargas (el del código pasa a ser privado). Necesita el secreto RELEASES_TOKEN:
-      # un token de GitHub con permiso «Contents: read and write» solo sobre Dani-loper/tarima-releases.
-      - name: ¿Hay token del repositorio de descargas?
-        id: descargas
-        env:
-          T: ${{ secrets.RELEASES_TOKEN }}
-        run: echo "hay=$([ -n "$T" ] && echo si || echo no)" >> "$GITHUB_OUTPUT"
-      - name: Publicar en el repositorio de descargas
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.firma.outputs.firmado == 'si' && steps.descargas.outputs.hay == 'si'
-        uses: softprops/action-gh-release@v2
-        with:
-          repository: Dani-loper/tarima-releases
-          token: ${{ secrets.RELEASES_TOKEN }}
-          tag_name: android-v${{ env.VERSION_NAME }}
-          name: Tarima ${{ env.VERSION_NAME }} (Android)
-          files: tarima-*.apk
-          body: |
-            Descarga el archivo `.apk` desde el móvil Android y ábrelo para instalar (la primera vez Android pedirá permitir instalar apps de esta fuente).
-            Las versiones nuevas se instalan encima sin perder los datos. Tarima también está en Google Play.

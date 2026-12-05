@@ -5,9 +5,8 @@
  * enlace para descargarla. En la web no hace falta: siempre se carga la última versión.
  * La versión de Google Play (version.json con "canal": "play") tampoco: Play no permite que una app se actualice
  * fuera de la tienda, así que ni consulta GitHub ni muestra el aviso; las actualizaciones llegan por Play. */
-// Las versiones se publican en un repositorio público solo de descargas (el del código pasa a ser privado).
-// El antiguo queda de respaldo mientras siga siendo público.
-const RELEASES_APIS = ['https://api.github.com/repos/Dani-loper/tarima-releases/releases/latest', 'https://api.github.com/repos/Dani-loper/Diario-de-entrenamiento-/releases/latest'];
+// Canal del APK descargado a mano: solo mientras el repositorio sea público (los testers pasan después a Google Play).
+const RELEASES_API = 'https://api.github.com/repos/Dani-loper/Diario-de-entrenamiento-/releases/latest';
 const UPD_KEY = 'diario-entreno.actualizacion';
 const upd = (() => { try { return JSON.parse(localStorage.getItem(UPD_KEY)) || {}; } catch (e) { return {}; } })();
 const updSave = () => { try { localStorage.setItem(UPD_KEY, JSON.stringify(upd)); } catch (e) { /* nada */ } };
@@ -22,13 +21,9 @@ async function checkUpdate(force = false) {
   if (!IS_NATIVE || !installed?.code || fromPlay()) return;
   if (!force && upd.checkedAt && Date.now() - upd.checkedAt < 20 * 3600e3) return;
   try {
-    let j = null, status = 0;
-    for (const api of RELEASES_APIS) {
-      const r = await fetch(api, { headers: { Accept: 'application/vnd.github+json' } });
-      if (r.ok) { j = await r.json(); break; }
-      status = r.status;
-    }
-    if (!j) throw new Error('HTTP ' + status);
+    const r = await fetch(RELEASES_API, { headers: { Accept: 'application/vnd.github+json' } });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
     Object.assign(upd, { checkedAt: Date.now(), latest: { tag: j.tag_name, code: codeOf(j.tag_name), url: j.html_url, name: j.name } }); updSave();
     if (force) toast(updateAvailable() ? `Hay una versión nueva: ${j.name}` : 'Tienes la última versión');
     rerender();

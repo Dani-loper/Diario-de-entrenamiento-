@@ -1,7 +1,6 @@
-// Mudanza de la web a Cloudflare Pages y repositorio de descargas:
+// Mudanza de la web a Cloudflare Pages:
 // - en la dirección antigua (github.io) sale arriba del calendario el aviso con «Guardar copia» y la nueva dirección;
 // - en la nueva (u otra cualquiera) no sale;
-// - la app Android busca versiones en tarima-releases y, si no existe, en el repositorio antiguo;
 // - la compilación web incluye la política de privacidad (Cloudflare publica www/).
 const fs = require('fs');
 const path = require('path');
@@ -39,20 +38,6 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   p.on('pageerror', (e) => errs.push(e.message));
   await p.goto('http://localhost:8123/'); await p.waitForSelector('.cal');
   assert(!(await p.$('.move-notice')), 'fuera de github.io no hay aviso');
-  // ---- App Android: tarima-releases primero, el repositorio antiguo de respaldo ----
-  const native = () => { window.Capacitor = { isNativePlatform: () => true, Plugins: {} }; };
-  const asked = [];
-  const ctx = await b.newContext({}); await ctx.addInitScript(native);
-  p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message));
-  await p.route('**/version.json', (r) => r.fulfill({ json: { version: '1.5', code: 5, canal: 'github' } }));
-  await p.route('https://api.github.com/**', (r) => {
-    const u = r.request().url(); asked.push(u.includes('tarima-releases') ? 'nuevo' : 'antiguo');
-    if (u.includes('tarima-releases')) return r.fulfill({ status: 404, json: { message: 'Not Found' } });
-    r.fulfill({ json: { tag_name: 'android-v1.8', name: 'Tarima 1.8 (Android)', html_url: 'https://github.com/x/releases/tag/android-v1.8' } });
-  });
-  await p.goto('http://localhost:8123/#/settings');
-  await p.waitForFunction(() => document.querySelector('#app').textContent.includes('última publicada'), null, { timeout: 5000 }).catch(() => {});
-  assert(asked.join(',') === 'nuevo,antiguo' && (await p.textContent('#app')).includes('Tarima 1.8'), `busca primero en tarima-releases y, sin él, en el antiguo (${asked.join(',')})`);
   // ---- La compilación web lleva la política de privacidad ----
   execFileSync(process.execPath, [path.join(ROOT, 'scripts/build-web.js')], { cwd: ROOT, stdio: 'ignore' });
   assert(fs.existsSync(path.join(ROOT, 'www/privacidad.html')) && fs.existsSync(path.join(ROOT, 'www/index.html')), 'www/ incluye index.html y privacidad.html');
