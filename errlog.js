@@ -33,7 +33,7 @@ async function errReport() {
   return [
     'INFORME DE ERROR · Tarima',
     `Fecha: ${when(Date.now())}`,
-    `Versión: ${IS_NATIVE ? `app Android ${typeof installed !== 'undefined' && installed?.version ? installed.version : '¿?'}` : 'web'}${web ? ` (${web})` : ''}`,
+    `Versión: ${IS_NATIVE ? `app Android ${typeof installed !== 'undefined' && installed?.version ? installed.version + (installed.canal ? ` (${installed.canal})` : '') : '¿?'}` : 'web'}${web ? ` (${web})` : ''}`,
     `Dispositivo: ${navigator.userAgent}`,
     `Pantalla: ${innerWidth}×${innerHeight} · ${devicePixelRatio}x · idioma ${navigator.language}`,
     `Almacenamiento: ${st ? `${st.backend}, ${(st.chars / 1048576).toFixed(2)} MB, pendientes ${st.pending}${st.lastError ? `, último fallo: ${st.lastError.message || st.lastError}` : ''}` : '¿?'}`,

@@ -1,6 +1,6 @@
 # Política de privacidad — Tarima: diario de fuerza
 
-*Última actualización: 22 de noviembre de 2026*
+*Última actualización: 5 de diciembre de 2026*
 
 **Responsable y contacto:** el desarrollador de Tarima · tarima.app@proton.me
 
@@ -24,7 +24,8 @@ Si la app falla, guarda en el dispositivo una descripción técnica de los últi
 Solo por decisión expresa del usuario: al guardar o enviar una copia de seguridad, un informe PDF, una imagen o un vídeo de una serie, o los datos para un entrenador. Se envían al destino que el usuario elija (gestor de archivos, almacenamiento en la nube, mensajería, correo…). A partir de ese momento se aplican las condiciones de ese servicio.
 
 ## Conexiones a Internet
-- **App Android:** una vez al día consulta en GitHub (`api.github.com`) si hay una versión nueva. GitHub recibe la dirección IP del dispositivo, pero ningún dato del usuario.
+- **App Android instalada desde Google Play:** no hace ninguna conexión por su cuenta. Las actualizaciones llegan por la tienda.
+- **App Android instalada desde GitHub (archivo APK):** una vez al día consulta en GitHub (`api.github.com`) si hay una versión nueva. GitHub recibe la dirección IP del dispositivo, pero ningún dato del usuario.
 - **YouTube:** solo cuando el usuario pulsa «Técnica» para ver o buscar un vídeo de un ejercicio.
 - **Versión web:** se descarga de GitHub Pages, que registra los accesos según su propia política.
 
