@@ -10,26 +10,28 @@ Aun así:
 
 Sigue los pasos **en este orden**.
 
-## 1. Cloudflare Pages (gratis)
-1. Crea una cuenta en dash.cloudflare.com (con el correo de Tarima, mejor que con el personal).
-2. **Workers y Pages › Crear › Pages › Conectar con Git** → autoriza GitHub. Concede acceso **solo** a `Diario-de-entrenamiento-`.
-3. Configuración de la compilación:
+## 1. Cloudflare (gratis)
+Cloudflare ya no ofrece «Pages» al crear un proyecto desde Git: se crea un **Worker** que solo sirve archivos estáticos. La configuración está en `wrangler.jsonc`.
+
+1. **Account details › Subdomain:** cámbialo por uno neutro, por ejemplo `tarima-app`. El que viene por defecto sale de tu correo y formaría parte de la dirección pública.
+2. **Workers & Pages › Create application › From Git repository** → GitHub.
+   - Concede acceso **solo** a `Diario-de-entrenamiento-`.
+3. Configuración:
 
    | Campo | Valor |
    |---|---|
-   | Nombre del proyecto | `tarima` (da la dirección `tarima.pages.dev`) |
-   | Rama de producción | `main` |
-   | Plantilla | Ninguna |
-   | Comando de compilación | `node scripts/build-web.js` |
-   | Carpeta de salida | `www` |
+   | Project name | `tarima` (debe coincidir con `name` en `wrangler.jsonc`) |
+   | Build command | `node scripts/build-web.js` |
+   | Deploy command | `npx wrangler deploy` |
+   | Preview command | `npx wrangler versions upload` (o el que proponga) |
 
-4. Despliega. Comprueba que se abren:
-   - https://tarima.pages.dev/
-   - https://tarima.pages.dev/privacidad.html
-
-**Si `tarima` ya está cogido**, Cloudflare dará otra dirección. Dímela y la cambio en la app (constante `NEW_WEB` de `backup.js`) y en la ficha.
+4. Despliega. La dirección será `https://tarima.<subdominio>.workers.dev/`. Comprueba que se abren:
+   - la app;
+   - `privacidad.html`.
 
 Cada fusión en `main` publica la web sola.
+
+**Después:** cambia `NEW_WEB` en `backup.js` y los enlaces de `docs/google-play/` por la dirección real. Más adelante, un dominio propio (unos 10 €/año) dará una dirección más corta y estable.
 
 ## 2. Ficha de Play
 Política de privacidad: `https://tarima.pages.dev/privacidad.html`. El enlace ya está en `docs/google-play/ficha.md`.
