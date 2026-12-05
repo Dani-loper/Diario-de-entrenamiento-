@@ -70,3 +70,4 @@ npm run lint                         # revisión estática del código
 | 46-volver-a-la-sesion | Botón flotante «Volver a…»: sesión abierta de hoy, último ejercicio tocado (o el de la última serie), lleva y resalta, encima del cronómetro |
 | 47-porcentaje-1rm | Objetivo por %1RM en una serie (peso y repeticiones según RTS), 1RM de referencia fijable a mano, tablas con %, solo en modo avanzado |
 | 48-tabla-personal-rm | Tabla personal de RM con los datos de la calculadora (190/160/120): curva, medias RPE, 1RM estimado, series al fallo detectadas, tabla completa, elegir la serie y peso sugerido |
+| 49-fase-de-prueba | Aviso de fase de prueba (en la bienvenida o una vez a quien ya la usaba), marca de fundador en las copias, «Enviar comentarios» y contacto |
