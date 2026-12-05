@@ -1,0 +1,40 @@
+name: Sitio público
+# Publica las páginas legales (portada y política de privacidad) en GitHub Pages de la organización tarima-app:
+# https://tarima-app.github.io/ . Solo sale lo que genera scripts/build-site.js, nunca el código de la app.
+# Necesita el secreto SITE_TOKEN: un token de GitHub con permiso «Contents: read and write» solo sobre
+# tarima-app/tarima-app.github.io (Settings › Secrets and variables › Actions).
+on:
+  push:
+    branches: [main]
+    paths: ['docs/privacidad.md', 'scripts/build-site.js', 'scripts/make-privacy-page.js', 'icons/**', '.github/workflows/sitio.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/build-site.js
+      - name: ¿Hay token?
+        id: token
+        env:
+          T: ${{ secrets.SITE_TOKEN }}
+        run: |
+          if [ -n "$T" ]; then echo "hay=si" >> "$GITHUB_OUTPUT"; else echo "::warning::Falta el secreto SITE_TOKEN: el sitio no se publica."; echo "hay=no" >> "$GITHUB_OUTPUT"; fi
+      - name: Publicar en tarima-app.github.io
+        if: steps.token.outputs.hay == 'si'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          personal_token: ${{ secrets.SITE_TOKEN }}
+          external_repository: tarima-app/tarima-app.github.io
+          publish_branch: main
+          publish_dir: ./site
+          force_orphan: true
+          user_name: tarima-bot
+          user_email: tarima.app@proton.me
+          commit_message: Sitio público

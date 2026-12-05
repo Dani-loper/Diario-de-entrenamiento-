@@ -111,19 +111,19 @@ function installReminderHTML() {
     <div class="grid2"><button class="primary" data-action="export-all">Guardar copia</button><button class="ghost" data-action="dismiss-install">Ya la tengo instalada</button></div>
   </div>`;
 }
-/* Mudanza de la web: de GitHub Pages (dani-loper.github.io) a Cloudflare Pages. Los datos de una web van ligados a su
- * dirección, así que no pasan solos a la nueva: en la antigua se avisa siempre, arriba del calendario, para guardar una
- * copia, abrir la nueva dirección e importarla allí. */
-const NEW_WEB = 'https://tarima.pages.dev/';
-const onOldWeb = () => /(^|\.)github\.io$/i.test(location.hostname);
+/* Fin de la versión web: Tarima se centra en la app de Android (Google Play). La web de pruebas (dani-loper.github.io)
+ * dejará de funcionar cuando el repositorio pase a ser privado. Sus datos están en el navegador, así que allí se avisa
+ * siempre, arriba del calendario, para guardar una copia e importarla en la app de Android. */
+const SITE = 'https://tarima-app.github.io/';
+const onOldWeb = () => /^dani-loper\.github\.io$/i.test(location.hostname);
 function moveNoticeHTML() {
   if (!onOldWeb()) return '';
   return `<div class="card reminder move-notice">
-    <div><b>${ic('alert')} Tarima se muda a una dirección nueva</b></div>
-    <div class="muted small" style="margin:4px 0 10px">Esta dirección dejará de funcionar pronto. Tus datos están guardados en este navegador y <b>no pasan solos</b> a la nueva:
-      <ol style="margin:6px 0 0;padding-left:18px"><li><b>Guarda una copia</b> (todos los usuarios).</li><li>Abre <b>${NEW_WEB.replace('https://', '').replace(/\/$/, '')}</b>.</li><li>Allí: Ajustes › <b>Importar JSON</b> y elige la copia.</li></ol>
-      ${isIOS() ? 'En iPhone, añade la nueva dirección a la pantalla de inicio y borra el icono antiguo cuando hayas comprobado tus datos.' : ''}</div>
-    <div class="grid2"><button class="primary" data-action="export-all">Guardar copia</button><a class="btn" href="${NEW_WEB}" target="_blank" rel="noopener">Abrir la nueva</a></div>
+    <div><b>${ic('alert')} Esta versión web va a dejar de funcionar</b></div>
+    <div class="muted small" style="margin:4px 0 10px">Tarima sigue como app para Android. Tus datos están guardados en este navegador y se perderán cuando la web desaparezca:
+      <ol style="margin:6px 0 0;padding-left:18px"><li><b>Guarda una copia</b> (todos los usuarios) y llévala al móvil Android.</li><li>Instala Tarima en Android.</li><li>Allí: Ajustes › <b>Importar JSON</b> y elige la copia.</li></ol>
+      ${isIOS() ? 'En iPhone no hay app por ahora: guarda la copia igualmente para no perder tus datos.' : ''}</div>
+    <div class="grid2"><button class="primary" data-action="export-all">Guardar copia</button><a class="btn" href="${SITE}" target="_blank" rel="noopener">Más información</a></div>
   </div>`;
 }
 function backupReminderHTML() {
