@@ -1150,6 +1150,7 @@ function viewCalendar() {
   let html = `<div class="row cal-head"><h1 class="spacer">Calendario</h1>
       ${notices.length ? `<button class="icon ghost bell ${ui.noticesOpen ? 'active' : ''}" data-action="notices" aria-expanded="${!!ui.noticesOpen}" aria-label="${notices.length} aviso${notices.length === 1 ? '' : 's'}">${ic('bell')}<span class="badge">${notices.length}</span></button>` : ''}</div>
     ${ui.noticesOpen ? `<div class="notices">${notices.join('')}</div>` : ''}
+    ${window.moveNoticeHTML ? moveNoticeHTML() : ''}
     <input type="search" data-action-input="csearch" placeholder="Buscar: ejercicio, nota, material, sensación…" value="${esc(ui.csearch)}">
     <div style="height:12px"></div>`;
 
