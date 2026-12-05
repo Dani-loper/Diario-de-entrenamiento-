@@ -1,11 +1,11 @@
 'use strict';
-/* Copia los archivos de la app a www/, que es lo que Capacitor empaqueta en la app Android.
- * (La web publicada en GitHub Pages sigue sirviéndose tal cual desde la raíz del repositorio.) */
+/* Copia los archivos de la app a www/. Es lo que Capacitor empaqueta en la app Android y lo que publica Cloudflare Pages
+ * (comando de compilación: node scripts/build-web.js · carpeta de salida: www), con la política de privacidad. */
 const fs = require('fs');
 const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(ROOT, 'www');
-const FILES = ['index.html', 'styles.css', 'manifest.webmanifest', 'sw.js'];
+const FILES = ['index.html', 'styles.css', 'manifest.webmanifest', 'sw.js', 'privacidad.html'];
 const DIRS = ['icons', 'vendor'];
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });

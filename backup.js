@@ -111,6 +111,21 @@ function installReminderHTML() {
     <div class="grid2"><button class="primary" data-action="export-all">Guardar copia</button><button class="ghost" data-action="dismiss-install">Ya la tengo instalada</button></div>
   </div>`;
 }
+/* Mudanza de la web: de GitHub Pages (dani-loper.github.io) a Cloudflare Pages. Los datos de una web van ligados a su
+ * dirección, así que no pasan solos a la nueva: en la antigua se avisa siempre, arriba del calendario, para guardar una
+ * copia, abrir la nueva dirección e importarla allí. */
+const NEW_WEB = 'https://tarima.pages.dev/';
+const onOldWeb = () => /(^|\.)github\.io$/i.test(location.hostname);
+function moveNoticeHTML() {
+  if (!onOldWeb()) return '';
+  return `<div class="card reminder move-notice">
+    <div><b>${ic('alert')} Tarima se muda a una dirección nueva</b></div>
+    <div class="muted small" style="margin:4px 0 10px">Esta dirección dejará de funcionar pronto. Tus datos están guardados en este navegador y <b>no pasan solos</b> a la nueva:
+      <ol style="margin:6px 0 0;padding-left:18px"><li><b>Guarda una copia</b> (todos los usuarios).</li><li>Abre <b>${NEW_WEB.replace('https://', '').replace(/\/$/, '')}</b>.</li><li>Allí: Ajustes › <b>Importar JSON</b> y elige la copia.</li></ol>
+      ${isIOS() ? 'En iPhone, añade la nueva dirección a la pantalla de inicio y borra el icono antiguo cuando hayas comprobado tus datos.' : ''}</div>
+    <div class="grid2"><button class="primary" data-action="export-all">Guardar copia</button><a class="btn" href="${NEW_WEB}" target="_blank" rel="noopener">Abrir la nueva</a></div>
+  </div>`;
+}
 function backupReminderHTML() {
   const total = profiles.users.reduce((a, u) => a + ((u.id === profiles.active ? db : readUserData(u.id))?.sessions.length || 0), 0);
   const d = agoDays(lastOutside());
@@ -136,6 +151,7 @@ async function fillSnapList() {
   } catch (e) { el.innerHTML = '<div class="muted small">Este navegador no permite copias automáticas (IndexedDB no disponible).</div>'; }
 }
 
+Object.assign(window, { moveNoticeHTML });
 Object.assign(actions, {
   'export-all': () => saveBackupFile(),
   'dismiss-install': () => { localBk.installDismissed = true; localBkSave(); rerender(); },

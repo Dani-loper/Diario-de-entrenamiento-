@@ -66,8 +66,8 @@ Tarima no es un producto sanitario ni sustituye el consejo de un profesional.
 | Categoría | Salud y bienestar |
 | Etiquetas (hasta 5) | Fitness · Entrenamiento de fuerza · Diario de entrenamiento · Gimnasio · Seguimiento de ejercicio (elige las que ofrezca la lista) |
 | Correo de contacto | tarima.app@proton.me |
-| Sitio web | https://dani-loper.github.io/Diario-de-entrenamiento-/ |
-| Política de privacidad | https://dani-loper.github.io/Diario-de-entrenamiento-/privacidad.html |
+| Sitio web | https://tarima.pages.dev/ |
+| Política de privacidad | https://tarima.pages.dev/privacidad.html |
 | Teléfono | Vacío (opcional) |
 
 ## Gráficos

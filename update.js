@@ -5,6 +5,7 @@
  * enlace para descargarla. En la web no hace falta: siempre se carga la última versión.
  * La versión de Google Play (version.json con "canal": "play") tampoco: Play no permite que una app se actualice
  * fuera de la tienda, así que ni consulta GitHub ni muestra el aviso; las actualizaciones llegan por Play. */
+// Canal del APK descargado a mano: solo mientras el repositorio sea público (los testers pasan después a Google Play).
 const RELEASES_API = 'https://api.github.com/repos/Dani-loper/Diario-de-entrenamiento-/releases/latest';
 const UPD_KEY = 'diario-entreno.actualizacion';
 const upd = (() => { try { return JSON.parse(localStorage.getItem(UPD_KEY)) || {}; } catch (e) { return {}; } })();
