@@ -13,7 +13,7 @@ Los puntos con ⚠️ son los de más riesgo: empieza por ellos.
 - [ ] Ajustes › **Guardar copia en el móvil** → guárdala en Archivos o en Drive. Es tu red de seguridad.
 
 ## 1. Instalar o actualizar la app Android
-- [ ] Desde el móvil, abre la página de **Releases** del repositorio y descarga el último `diario-entrenamiento-1.X.apk`.
+- [ ] Desde el móvil, abre la página de **Releases** del repositorio y descarga el último `tarima-1.X.apk`.
 - [ ] Ábrelo. Si Android lo pide, permite instalar desde esa fuente.
   - Si ya la tenías, se instala encima y **conserva tus datos**.
 - [ ] Se abre con el **icono de la pesa**, sin barra del navegador.

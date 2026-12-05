@@ -258,7 +258,7 @@ async function buildReportPDF(months) {
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++) {
     doc.setPage(i);
-    txt(`${u.name} · Informe ${PERIODS[months]} · Diario de entrenamiento`, M, PH - 7, { size: 7.5, color: C.muted });
+    txt(`${u.name} · Informe ${PERIODS[months]} · Tarima: diario de fuerza`, M, PH - 7, { size: 7.5, color: C.muted });
     txt(`Página ${i} de ${n}`, PW - M, PH - 7, { size: 7.5, color: C.muted, align: 'right' });
   }
   return doc;

@@ -1,4 +1,4 @@
-# Diario de entrenamiento
+# Tarima: diario de fuerza
 
 PWA (app web instalable) para registrar sesiones de musculación y fitness desde el móvil. Sin dependencias ni compilación; funciona sin conexión.
 

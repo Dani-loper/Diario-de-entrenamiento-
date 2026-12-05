@@ -56,22 +56,22 @@ jobs:
           chmod +x gradlew
           if [ "${{ steps.firma.outputs.firmado }}" = "si" ]; then
             ./gradlew --no-daemon assembleRelease
-            cp app/build/outputs/apk/release/app-release.apk "../diario-entrenamiento-$VERSION_NAME.apk"
+            cp app/build/outputs/apk/release/app-release.apk "../tarima-$VERSION_NAME.apk"
           else
             ./gradlew --no-daemon assembleDebug
-            cp app/build/outputs/apk/debug/app-debug.apk "../diario-entrenamiento-$VERSION_NAME-prueba.apk"
+            cp app/build/outputs/apk/debug/app-debug.apk "../tarima-$VERSION_NAME-prueba.apk"
           fi
       - uses: actions/upload-artifact@v4
         with:
           name: apk
-          path: diario-entrenamiento-*.apk
+          path: tarima-*.apk
       - name: Publicar en Releases
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.firma.outputs.firmado == 'si'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-v${{ env.VERSION_NAME }}
-          name: App Android ${{ env.VERSION_NAME }}
-          files: diario-entrenamiento-*.apk
+          name: Tarima ${{ env.VERSION_NAME }} (Android)
+          files: tarima-*.apk
           body: |
             Descarga el archivo `.apk` desde el móvil Android y ábrelo para instalar (la primera vez Android pedirá permitir instalar apps de esta fuente).
             Las versiones nuevas se instalan encima sin perder los datos.

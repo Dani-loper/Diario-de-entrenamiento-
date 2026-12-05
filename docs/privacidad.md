@@ -1,4 +1,4 @@
-# Política de privacidad — Diario de entrenamiento
+# Política de privacidad — Tarima: diario de fuerza
 
 *Última actualización: 22 de noviembre de 2026*
 

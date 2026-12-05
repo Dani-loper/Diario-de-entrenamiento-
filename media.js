@@ -90,7 +90,7 @@ function drawOverlay(ctx, W, H, inf) {
   }
   ctx.font = `600 ${26 * s}px system-ui, -apple-system, Roboto, sans-serif`;
   ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.textAlign = 'right';
-  ctx.fillText('Diario de entrenamiento', W - pad, pad * 0.6);
+  ctx.fillText('Tarima', W - pad, pad * 0.6);
   ctx.textAlign = 'left';
 }
 const canvasBlob = (cv, type = 'image/png', q) => new Promise((res, rej) => cv.toBlob((b) => b ? res(b) : rej(new Error('No se pudo generar la imagen')), type, q));
