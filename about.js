@@ -37,7 +37,7 @@ function maybeBetaNotice() {
 }
 
 function feedbackHref() {
-  const version = IS_NATIVE ? `app Android ${typeof installed !== 'undefined' && installed?.version ? installed.version : ''}` : 'web';
+  const version = IS_NATIVE ? `app Android ${typeof installed !== 'undefined' && installed?.version ? installed.version + (installed.canal ? ` (${installed.canal})` : '') : ''}` : 'web';
   const body = `\n\n\n—\nVersión: ${version}\nDispositivo: ${navigator.userAgent}`;
   return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Comentarios sobre Tarima')}&body=${encodeURIComponent(body)}`;
 }

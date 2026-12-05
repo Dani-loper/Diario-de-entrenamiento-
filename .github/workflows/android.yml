@@ -1,7 +1,10 @@
 name: App Android
-# Compila el APK de la app Android (Capacitor) con los mismos archivos que la web.
+# Compila la app Android (Capacitor) con los mismos archivos que la web.
 # - En cada pull request: compila para comprobar que no se rompe (el APK queda como artefacto).
 # - Al fusionar en main: además publica el APK en «Releases» para descargarlo desde el móvil.
+# - Con firma, compila también el AAB para Google Play (artefacto «aab» y adjunto en Releases). Ese AAB lleva
+#   "canal": "play" en version.json: Play no permite que la app se actualice por su cuenta, así que esa versión no
+#   consulta GitHub ni enlaza al APK; las actualizaciones llegan por la tienda.
 # Firma: con los secretos ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS y ANDROID_KEY_PASSWORD
 # (Settings › Secrets and variables › Actions). Sin ellos se genera un APK de prueba que NO se puede actualizar encima.
 on:
@@ -31,7 +34,7 @@ jobs:
       - name: Versión dentro de la app
         run: |
           npm run build:web
-          echo "{\"version\": \"$VERSION_NAME\", \"code\": $VERSION_CODE}" > www/version.json
+          echo "{\"version\": \"$VERSION_NAME\", \"code\": $VERSION_CODE, \"canal\": \"github\"}" > www/version.json
       - run: npx cap sync android
       - name: Clave de firma
         id: firma
@@ -57,6 +60,11 @@ jobs:
           if [ "${{ steps.firma.outputs.firmado }}" = "si" ]; then
             ./gradlew --no-daemon assembleRelease
             cp app/build/outputs/apk/release/app-release.apk "../tarima-$VERSION_NAME.apk"
+            # AAB para Google Play: mismos archivos, canal «play» (sin aviso de actualizaciones de GitHub)
+            echo "{\"version\": \"$VERSION_NAME\", \"code\": $VERSION_CODE, \"canal\": \"play\"}" > ../www/version.json
+            (cd .. && npx cap copy android)
+            ./gradlew --no-daemon bundleRelease
+            cp app/build/outputs/bundle/release/app-release.aab "../tarima-$VERSION_NAME.aab"
           else
             ./gradlew --no-daemon assembleDebug
             cp app/build/outputs/apk/debug/app-debug.apk "../tarima-$VERSION_NAME-prueba.apk"
@@ -65,13 +73,21 @@ jobs:
         with:
           name: apk
           path: tarima-*.apk
+      - uses: actions/upload-artifact@v4
+        if: steps.firma.outputs.firmado == 'si'
+        with:
+          name: aab
+          path: tarima-*.aab
       - name: Publicar en Releases
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.firma.outputs.firmado == 'si'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-v${{ env.VERSION_NAME }}
           name: Tarima ${{ env.VERSION_NAME }} (Android)
-          files: tarima-*.apk
+          files: |
+            tarima-*.apk
+            tarima-*.aab
           body: |
             Descarga el archivo `.apk` desde el móvil Android y ábrelo para instalar (la primera vez Android pedirá permitir instalar apps de esta fuente).
             Las versiones nuevas se instalan encima sin perder los datos.
+            El archivo `.aab` es para subirlo a Google Play Console; no se instala en el móvil.

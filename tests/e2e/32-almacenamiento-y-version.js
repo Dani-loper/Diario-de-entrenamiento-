@@ -52,6 +52,14 @@ const assert = (c, m) => { if (!c) { console.log('FAIL:', m); process.exitCode =
   assert(!(await p.isVisible('text=Hay una versión nueva')), '«Más tarde» oculta el aviso de esa versión');
   await p.goto('http://localhost:8123/#/settings');
   assert((await p.textContent('#app')).includes('App Android 1.5') && (await p.textContent('#app')).includes('última publicada: App Android 1.7'), 'Ajustes muestra la versión instalada y la última publicada');
+  // Versión de Google Play: Play no permite actualizarse por fuera de la tienda → ni consulta ni aviso
+  let askedPlay = false;
+  p = await page({}, native);
+  await p.route('**/version.json', (r) => r.fulfill({ json: { version: '1.5', code: 5, canal: 'play' } }));
+  await p.route('https://api.github.com/**', (r) => { askedPlay = true; r.fulfill({ json: { tag_name: 'android-v1.7', name: 'App Android 1.7', html_url: 'x' } }); });
+  await p.goto('http://localhost:8123/#/settings'); await p.waitForTimeout(400);
+  const playTxt = await p.textContent('#app');
+  assert(!askedPlay && playTxt.includes('App Android 1.5') && playTxt.includes('Google Play') && !(await p.isVisible('[data-action=update-check]')), 'versión de Play: no consulta GitHub, sin «Buscar actualizaciones»');
   // Web: sin aviso ni consulta a GitHub
   let asked = false;
   p = await page();
