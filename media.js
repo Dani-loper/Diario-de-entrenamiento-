@@ -57,7 +57,7 @@ function setInfo(sess, i, j) {
   else if (def.mode === 'bw') main = `${set.w ? '+' + fmt(set.w) + ' kg' : 'Peso corporal'} × ${set.reps ?? '–'}`;
   else main = `${fmt(set.w)} kg × ${set.reps ?? '–'}`;
   const effort = [set.rpe ? `RPE ${fmt(set.rpe)}` : '', set.rir != null ? `RIR ${set.rir >= 6 ? '6+' : fmt(set.rir)}` : ''].filter(Boolean).join(' · ');
-  const p = def.mode === 'wr' ? pct1rm(set) : null, e1 = def.mode === 'wr' ? e1rm(set) : null;
+  const p = def.mode === 'wr' ? pct1rm(set, def.id) : null, e1 = def.mode === 'wr' ? e1rm(set, def.id) : null;
   const calc = [p ? `≈${Math.round(p)}% 1RM` : '', e1 ? `1RM est. ${fmt(e1, 0)} kg` : ''].filter(Boolean).join(' · ');
   const label = set.type === 'E' ? `Serie ${j + 1}` : `Serie ${j + 1} · ${SET_TYPES[set.type]}`;
   return { def, set, title: def.name, main, effort, calc, label, date: fmtDate(sess.date) };
@@ -185,11 +185,76 @@ function setMenuHTML(sess, i, j) {
            <div class="grid2"><button data-action="video-pick" data-src="cam" data-i="${i}" data-j="${j}">${ic('video')} Grabar otro</button><button data-action="video-pick" data-src="gal" data-i="${i}" data-j="${j}">${ic('image')} Elegir otro</button></div>
            <button class="danger" data-action="video-del" data-i="${i}" data-j="${j}">${ic('trash')} Borrar vídeo</button>`
         : `<div class="grid2"><button data-action="video-pick" data-src="cam" data-i="${i}" data-j="${j}">${ic('video')} Grabar vídeo</button><button data-action="video-pick" data-src="gal" data-i="${i}" data-j="${j}">${ic('image')} De la galería</button></div>`}
+      ${pctBoxHTML(sess, i, j)}
       <button class="primary" data-action="share-set" data-i="${i}" data-j="${j}">${ic('share')} Compartir serie</button>
       <button class="danger" data-action="del-set" data-i="${i}" data-j="${j}">Borrar serie</button>
     </div>
     <div class="muted small" style="margin-top:10px">Los vídeos se guardan dentro de la app en este dispositivo y no se incluyen en la copia de seguridad. Usa «Guardar en el móvil» para conservarlos en Fotos o Archivos.</div>`;
 }
+/* Elegir la serie (modo avanzado, serie sin hacer de un ejercicio con peso). Dos formas:
+ * - «Repeticiones y RIR»: «quiero 5 a RIR 2» → peso, con la tabla del ejercicio (personal si tiene pruebas de RM).
+ * - «% del 1RM»: «80 % a RIR 2» → peso y repeticiones que corresponden.
+ * El peso sale del 1RM de referencia y se redondea a los discos. Se aplica como objetivo de la serie (igual que una
+ * tabla): cuenta cuando se marca con ✓. */
+function pickPlan(exId, o) {
+  const ref = refOneRM(exId); if (!ref) return { ref };
+  if (o.mode === 'reps') {
+    if (!(o.reps >= 1)) return { ref };
+    const pct = pctAt(o.reps + o.rir, exId);
+    return { ref, pct, w: roundStep(ref.v * pct / 100), reps: o.reps, ok: !!pct };
+  }
+  if (!(o.pct > 0)) return { ref };
+  const reps = repsForPct(o.pct, o.rir, exId);
+  return { ref, pct: o.pct, w: roundStep(ref.v * o.pct / 100), reps, ok: reps >= 1 && reps <= 12 };
+}
+const pickOpts = () => ({ mode: ui.pickMode || 'reps', reps: +($('#pick-reps')?.value || 0), pct: num($('#pct-in')?.value), rir: +($('#pct-rir')?.value || 0) });
+function pickOutHTML(exId, o) {
+  const P = pickPlan(exId, o), tabla = rmCurve(exId) ? 'tu tabla personal' : 'la tabla general';
+  if (!P.ref) return '<span class="mismatch">Sin 1RM de referencia: registra alguna serie de este ejercicio o fíjalo en su ficha.</span>';
+  const de = `${fmt(P.ref.v)} kg ${P.ref.tested ? '(probado)' : P.ref.manual ? '(fijado)' : '(estimado)'}`;
+  if (!P.w) return `<span class="muted">${o.mode === 'reps' ? 'Elige las repeticiones' : `Escribe el % (p. ej. 80) sobre ${de}`}.</span>`;
+  if (!P.ok) return `<span class="mismatch">${fmt(o.pct)} % a RIR ${o.rir} no encaja (serían ${P.reps} repeticiones): baja el % o el RIR.</span>`;
+  return o.mode === 'reps'
+    ? `${P.reps} reps a RIR ${o.rir} = ${fmt(P.pct, 1)} % de ${de} → <b>${fmt(P.w)} kg</b> <span class="muted">· ${tabla}</span>`
+    : `${fmt(o.pct)} % de ${de} = <b>${fmt(P.w)} kg</b> · ≈ <b>${P.reps} reps</b> a RIR ${o.rir} <span class="muted">· ${tabla}</span>`;
+}
+function pctBoxHTML(sess, i, j) {
+  const ex = sess.exercises[i], set = ex.sets[j], def = exById(ex.exerciseId);
+  if (isSimple() || !def || def.mode !== 'wr' || set.done || set.type === 'C' || !window.refOneRM) return '';
+  const mode = ui.pickMode || 'reps', last = ui.pctLast || {};
+  const rir = set.target?.rir ?? last.rir ?? 2, reps = set.target ? +set.target.reps || last.reps || 5 : last.reps || 5, pct = set.target?.pct ?? last.pct ?? '';
+  return `<details class="pct-box" ${set.target ? 'open' : ''}><summary><b>Elegir la serie</b> ${info('rm_tests')}</summary>
+      <div class="seg small-seg" style="margin:8px 0">${[['reps', 'Repeticiones y RIR'], ['pct', '% del 1RM']].map(([k, l]) => `<button class="${mode === k ? 'on' : ''}" data-action="pick-mode" data-m="${k}" data-i="${i}" data-j="${j}">${l}</button>`).join('')}</div>
+      <div class="grid2" data-ex-id="${def.id}" id="pick-fields">
+        ${mode === 'reps'
+          ? `<div><label>Repeticiones</label><select id="pick-reps">${Array.from({ length: 12 }, (_, k) => `<option value="${k + 1}" ${k + 1 === reps ? 'selected' : ''}>${k + 1}</option>`).join('')}</select></div>`
+          : `<div><label>% del 1RM</label><input id="pct-in" type="text" inputmode="decimal" autocomplete="off" value="${pct === '' ? '' : decIn(pct)}" placeholder="p. ej. 80"></div>`}
+        <div><label>RIR</label><select id="pct-rir">${[0, 1, 2, 3, 4].map((r) => `<option value="${r}" ${+rir === r ? 'selected' : ''}>${r} (RPE ${10 - r})</option>`).join('')}</select></div>
+      </div>
+      <div id="pct-out" class="small" style="margin:8px 0">${pickOutHTML(def.id, { mode, reps, pct: num(pct), rir: +rir })}</div>
+      <div class="grid2"><button data-action="pct-apply" data-i="${i}" data-j="${j}">Aplicar a esta serie</button><button data-action="pct-apply" data-i="${i}" data-j="${j}" data-all="1">A esta y las siguientes</button></div>
+    </details>`;
+}
+const refreshPick = () => { const f = $('#pick-fields'), out = $('#pct-out'); if (f && out) out.innerHTML = pickOutHTML(f.dataset.exId, pickOpts()); };
+document.addEventListener('input', (e) => { if (['pct-in', 'pct-rir', 'pick-reps'].includes(e.target.id)) refreshPick(); });
+document.addEventListener('change', (e) => { if (['pct-rir', 'pick-reps'].includes(e.target.id)) refreshPick(); });
+Object.assign(actions, {
+  'pick-mode': (el) => { ui.pickMode = el.dataset.m; const s = currentSession(); openModal(setMenuHTML(s, +el.dataset.i, +el.dataset.j)); const d = $('.pct-box'); if (d) d.open = true; },
+  'pct-apply': (el) => {
+    const s = currentSession(), i = +el.dataset.i, j = +el.dataset.j, ex = s.exercises[i], def = exById(ex.exerciseId);
+    const o = pickOpts(), P = pickPlan(def.id, o);
+    if (!P.w || !P.ok) return toast(!P.ref ? 'Sin 1RM de referencia' : 'Revisa la serie');
+    ui.pctLast = { pct: o.mode === 'pct' ? o.pct : ui.pctLast?.pct, reps: P.reps, rir: o.rir };
+    // Esta serie y, si se pide, las siguientes sin hacer (sin calentamientos).
+    const targets = ex.sets.map((x, k) => ({ x, k })).filter(({ x, k }) => (k === j || (el.dataset.all && k > j)) && !x.done && x.type !== 'C');
+    for (const { x } of targets) {
+      Object.assign(x, { w: P.w, reps: P.reps, rir: o.rir, target: { reps: String(P.reps), rir: o.rir, pct: Math.round(P.pct * 10) / 10, auto: o.mode === 'reps' } });
+      if (intensityOf(def) !== 'rir') x.rpe = 10 - o.rir;
+    }
+    save(); closeModal(); rerender();
+    toast(`${fmt(P.w)} kg × ${P.reps} @ RIR ${o.rir} (${fmt(P.pct, 1)} %)${targets.length > 1 ? ` · ${targets.length} series` : ''}`);
+  },
+});
 async function openSetMenu(i, j) {
   const sess = currentSession(); if (!sess) return;
   openModal(setMenuHTML(sess, i, j));

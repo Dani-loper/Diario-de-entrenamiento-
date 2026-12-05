@@ -34,7 +34,8 @@ function mesoTemplate(m, k, d) {
     if (!work.length) continue;
     if (deload) {
       // % de la primera semana (con el RIR inicial) × 0,9; la mitad de series.
-      for (const x of work) { const base = x.pct ?? (x.rir != null ? tplSetPct({ ...x, rir: m.rirStart }) : null); x.pct = base ? Math.round(base * 0.9 * 10) / 10 : null; x.rir = 4; }
+      const exId = db.exercises.find((e) => norm(e.name) === norm(te.name))?.id; // tabla personal del atleta, si la tiene
+      for (const x of work) { const base = x.pct ?? (x.rir != null ? tplSetPct({ ...x, rir: m.rirStart }, exId) : null); x.pct = base ? Math.round(base * 0.9 * 10) / 10 : null; x.rir = 4; }
       const keep = Math.ceil(work.length / 2);
       let seen = 0; te.sets = te.sets.filter((x) => x.type === 'C' || ++seen <= keep);
     } else {

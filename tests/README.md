@@ -68,3 +68,5 @@ npm run lint                         # revisión estática del código
 | 44-escritorio | Pantallas grandes: menú lateral, dos columnas (calendario, Progreso, ficha), sesión a 840 px, Intro avanza de casilla, móvil sin cambios |
 | 45-video-con-datos | Vídeo con los datos encima (Mediabunny): MP4 H.264 con el índice al principio, mismos fotogramas y duración, vídeos verticales; «Vídeo original + imagen» en un envío |
 | 46-volver-a-la-sesion | Botón flotante «Volver a…»: sesión abierta de hoy, último ejercicio tocado (o el de la última serie), lleva y resalta, encima del cronómetro |
+| 47-porcentaje-1rm | Objetivo por %1RM en una serie (peso y repeticiones según RTS), 1RM de referencia fijable a mano, tablas con %, solo en modo avanzado |
+| 48-tabla-personal-rm | Tabla personal de RM con los datos de la calculadora (190/160/120): curva, medias RPE, 1RM estimado, series al fallo detectadas, tabla completa, elegir la serie y peso sugerido |
