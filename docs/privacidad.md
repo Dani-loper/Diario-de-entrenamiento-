@@ -27,7 +27,7 @@ Solo por decisión expresa del usuario: al guardar o enviar una copia de segurid
 - **App Android instalada desde Google Play:** no hace ninguna conexión por su cuenta. Las actualizaciones llegan por la tienda.
 - **App Android instalada desde GitHub (archivo APK):** una vez al día consulta en GitHub (`api.github.com`) si hay una versión nueva. GitHub recibe la dirección IP del dispositivo, pero ningún dato del usuario.
 - **YouTube:** solo cuando el usuario pulsa «Técnica» para ver o buscar un vídeo de un ejercicio.
-- **Versión web:** se descarga de Cloudflare (`tarima.tarima-app.workers.dev`), que registra los accesos según su propia política.
+- **Página web de Tarima** (`tarima-app.github.io`): solo información y esta política. La sirve GitHub Pages, que registra los accesos según su propia política.
 
 ## Conservación y borrado
 Los datos se conservan mientras el usuario no los borre.

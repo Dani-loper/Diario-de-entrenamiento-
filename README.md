@@ -75,7 +75,7 @@ PWA (app web instalable) para registrar sesiones de musculación y fitness desde
 - **Exportar/importar** JSON y exportar CSV (para Excel/Sheets).
 
 ## Uso
-Sírvelo por HTTPS. La web oficial está en Cloudflare (https://tarima.tarima-app.workers.dev/): compila con `node scripts/build-web.js` y publica la carpeta `www`. Pasos en [docs/web-y-repositorio-privado.md](docs/web-y-repositorio-privado.md) y en el móvil usa «Añadir a pantalla de inicio».
+La app web sirve para desarrollar y probar (`npm test`); no hay versión web pública. El sitio público (https://tarima-app.github.io/: portada y política de privacidad) lo genera `node scripts/build-site.js` y lo publica `.github/workflows/sitio.yml`. Pasos en [docs/web-y-repositorio-privado.md](docs/web-y-repositorio-privado.md).
 En local: `python3 -m http.server` y abre http://localhost:8000.
 
 Los datos se guardan solo en el navegador del dispositivo: **exporta copias de seguridad con regularidad** (Ajustes → Exportar todos los usuarios). No hay sincronización entre dispositivos: el usuario no puede apuntar desde su propio móvil.
