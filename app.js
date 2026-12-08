@@ -62,7 +62,14 @@ const FIELD = {
   w: { h: 'kg', step: '0.5' }, reps: { h: 'Reps', step: '1' }, time: { h: 'Seg', step: '1' },
   dist: { h: 'Metros', step: '1' }, rpe: { h: 'RPE' }, rir: { h: 'RIR' },
 };
-const SET_TYPES = { E: 'Efectiva', C: 'Calentamiento', D: 'Drop set', F: 'Al fallo' };
+const SET_TYPES = { E: 'Efectiva', C: 'Calentamiento', D: 'Drop set', F: 'Al fallo / AMRAP' };
+// Selector del tipo de serie: una línea que explica cada opción.
+const SET_TYPE_HELP = {
+  E: 'Serie de trabajo normal. Anota el RIR o el RPE.',
+  F: 'Hasta no poder hacer otra repetición limpia, o «todas las que puedas» (AMRAP). Si no anotas RIR, cuenta como RIR 0.',
+  D: 'Sigue a la serie anterior sin descanso, bajando el peso. No arranca el cronómetro entre las dos.',
+  C: 'Aproximación. No cuenta para volumen, récords ni fatiga.',
+};
 const DEFAULT_EXERCISES = CATALOG.map((c) => [c.name, c.mode]); // catalog.js
 const DEFAULT_EQUIPMENT = ['Straps', 'Zapatillas de halterofilia', 'Cinturón', 'Rodilleras', 'Muñequeras', 'Coderas', 'Magnesio', 'Calleras', 'Cinturón de lastre', 'Bandas elásticas'];
 
@@ -669,7 +676,8 @@ const RTS = [100, 97.8, 95.5, 93.9, 92.2, 90.7, 89.2, 87.8, 86.3, 85.0, 83.7, 82
   77.4, 76.2, 75.1, 73.9, 72.3, 70.7, 69.4, 68.0, 66.7, 65.3, 64.0, 62.6, 61.3, 59.9, 58.6];
 // Botón ⓘ usable dentro del propio glosario (no consulta GLOSSARY, que aún no existe al definirse).
 const infoBtn = (k) => `<button class="info" data-action="info" data-k="${k}" aria-label="Más información">i</button>`;
-const rirOf = (set) => set.rir != null ? set.rir : set.rpe ? Math.max(0, 10 - set.rpe) : null;
+// Una serie «Al fallo / AMRAP» sin RIR ni RPE anotados cuenta como RIR 0; si anotas otro (fallo técnico), se respeta.
+const rirOf = (set) => set.rir != null ? set.rir : set.rpe ? Math.max(0, 10 - set.rpe) : set.type === 'F' ? 0 : null;
 function pct1rm(set, exId) {
   const reps = set.reps, rir = rirOf(set) ?? 0; // sin RPE/RIR se asume serie al fallo
   if (!reps || reps < 1 || reps > 12 || !Number.isInteger(reps) || rir > 3.5 || (rir * 2) % 1) return null;
@@ -895,11 +903,12 @@ const GLOSSARY = {
     <p><b>Limitación:</b> no tiene en cuenta lo cerca del fallo que estuviste. Para hipertrofia, el número de <b>series efectivas</b> cercanas al fallo por grupo muscular suele ser mejor indicador que los kilos totales.</p>`],
   work_sets: ['Series efectivas', `<p>Todas las series salvo las de <b>calentamiento</b>. Son las que cuentan para volumen, récords y fatiga.</p>`],
   set_types: ['Tipos de serie', `
-    <p>Toca el número de la serie para cambiar su tipo:</p>
+    <p>Toca el número de la serie para elegir su tipo:</p>
     <ul><li><b>1, 2, 3…</b> Efectiva: serie de trabajo normal.</li>
     <li><b>C</b> Calentamiento: no cuenta para volumen, récords ni fatiga.</li>
     <li><b>D</b> Drop set: serie que sigue a otra sin descanso, bajando el peso.</li>
-    <li><b>F</b> Al fallo: llevada hasta no poder completar otra repetición.</li></ul>`],
+    <li><b>F</b> Al fallo / AMRAP: hasta no poder completar otra repetición limpia, o «todas las que puedas». Si no anotas RIR, cuenta como RIR 0; si paraste con una en reserva, anótalo.</li></ul>
+    <p>El drop set no arranca el cronómetro de descanso después de la serie anterior.</p>`],
   rir_check: ['¿RIR bien anotado?', `
     <p>Con la fatiga, cada serie de un ejercicio suele rendir igual o algo menos que la anterior. Si una serie posterior rinde <b>bastante más</b> (su 1RM estimado es un 5 % mayor o más, unas 2 repeticiones), lo más probable es que en la serie anterior <b>te quedaran más repeticiones de las que anotaste</b>.</p>
     <p>Es normal: calcular el RIR se aprende. Los estudios (p. ej. Halperin et al., 2022) encuentran que se falla de media en algo más de 1 repetición, sobre todo lejos del fallo y con poca experiencia.</p>
@@ -994,7 +1003,7 @@ const GLOSSARY = {
   athlete_share: ['Entrenador y atleta', `
     <p>Sin servidor ni cuentas: los datos viajan en un <b>archivo</b> que se envía por WhatsApp, correo o AirDrop.</p>
     <p><b>1.</b> El atleta pulsa <b>«Enviar mis datos al entrenador»</b> (Ajustes › Copia de seguridad).<br>
-    <b>2.</b> El entrenador lo abre en <b>Usuarios › Importar datos de un atleta</b>. La primera vez se crea el perfil del atleta (no lo crees a mano: así ambos quedan enlazados). Las siguientes veces se combina con él.<br>
+    <b>2.</b> El entrenador lo abre en <b>Usuarios › Importar copia o datos de un atleta</b>. La primera vez se crea el perfil del atleta (no lo crees a mano: así ambos quedan enlazados). Las siguientes veces se combina con él.<br>
     <b>3.</b> El entrenador puede preparar tablas o un mesociclo en ese perfil y pulsar <b>«Enviar datos»</b>; el atleta lo importa igual.</p>
     <p><b>Combinar</b> no borra nada: se añaden las sesiones nuevas y las del archivo sustituyen a las que tienen el mismo identificador. Lo que se borra en un móvil no se borra en el otro. Los ajustes de cada dispositivo se conservan. Antes de combinar se guarda una copia automática. Los vídeos no viajan.</p>`],
   meso: ['Mesociclo', `
@@ -1395,7 +1404,7 @@ function exerciseCard(s, ex, i) {
     const est = isWork(set) ? m.best([set], ex.exerciseId) : null;
     const isPR = est && prevBest && est > prevBest;
     rows += `<tr class="${set.done ? 'done' : ''}">
-      <td><button class="settype ${set.type}${set.videoId ? ' has-video' : ''}" data-action="cycle-type" data-i="${i}" data-j="${j}" title="${SET_TYPES[set.type]}">${set.type === 'E' ? j + 1 : set.type}</button></td>
+      <td><button class="settype ${set.type}${set.videoId ? ' has-video' : ''}" data-action="set-type" data-i="${i}" data-j="${j}" title="${SET_TYPES[set.type]}" aria-label="Serie ${j + 1}: ${SET_TYPES[set.type]}. Cambiar tipo">${set.type === 'E' ? j + 1 : set.type}</button></td>
       ${fields.map((f) => f === 'rpe' ? `<td>${rpeSelect(set.rpe, i, j)}</td>` : f === 'rir' ? `<td>${rirSelect(set.rir, i, j)}</td>`
         : `<td><input type="text" inputmode="${FIELD[f].step === '1' ? 'numeric' : 'decimal'}" autocomplete="off" enterkeyhint="next" data-set="${i}:${j}:${f}" value="${decIn(set[f])}" placeholder="${f === 'w' && def.mode === 'bw' ? '+0' : (f === 'w' || f === 'reps') && window.suggestPlaceholder ? suggestPlaceholder(s, i, j, f) : ''}">${f === 'w' && j === wuJ ? `<button class="mini-wu" data-action="warmup" data-i="${i}" data-j="${j}" aria-label="Calentamiento y discos">${ic('plate')}</button>` : ''}${simple ? '' : f === 'w' && def.mode === 'wr' ? `<small class="cap" id="cap-${i}-${j}">${set.type === 'C' ? '' : pctTxt(set, ex.exerciseId)}</small>` : f === 'reps' && siMode ? `<small class="cap" id="si-${i}-${j}">${siTxt(set, def)}</small>` : ''}</td>`).join('')}
       <td><button class="check ${set.done ? 'on' : ''}" data-action="toggle-done" data-i="${i}" data-j="${j}" aria-label="Hecha">✓</button></td>
@@ -1959,7 +1968,7 @@ function viewUsers() {
   let html = `<div class="row"><h1 class="spacer">Usuarios</h1><button class="primary" data-action="user-form">＋ Nuevo</button></div>
     <div class="card muted small">Cada usuario tiene sus propias sesiones, ejercicios, material y ajustes. Los perfiles se guardan <b>solo en este dispositivo</b>:
       exporta la copia de todos con regularidad en Ajustes.</div>
-    <button class="block" style="margin-bottom:12px" data-action="athlete-import">${ic('upload')} Importar datos de un atleta ${info('athlete_share')}</button>
+    <button class="block" style="margin-bottom:12px" data-action="athlete-import">${ic('upload')} Importar copia o datos de un atleta ${info('athlete_share')}</button>
     <input type="file" id="athlete-file" accept="application/json,.json" class="hidden">`;
   for (const u of list) {
     const d = u.id === profiles.active ? db : readUserData(u.id);
@@ -2241,10 +2250,16 @@ const actions = {
     videoDelete(set.videoId);
     sets.splice(+el.dataset.j, 1); save(); closeModal(); rerender();
   },
-  'cycle-type': (el) => {
+  // Tocar el número de la serie abre el selector de tipo (antes rotaba a ciegas entre los tipos).
+  'set-type': (el) => {
+    const i = +el.dataset.i, j = +el.dataset.j, set = currentSession().exercises[i].sets[j];
+    openModal(`<div class="row"><h3 class="spacer">Tipo de la serie ${j + 1}</h3><button class="ghost" data-action="close-modal" aria-label="Cerrar">✕</button></div>
+      <div class="type-pick">${['E', 'F', 'D', 'C'].map((k) => `<button class="${set.type === k ? 'on' : ''}" data-action="set-type-pick" data-i="${i}" data-j="${j}" data-t="${k}">
+        <span class="settype ${k}">${k === 'E' ? j + 1 : k}</span><span class="spacer"><b>${SET_TYPES[k]}</b><small class="muted">${SET_TYPE_HELP[k]}</small></span></button>`).join('')}</div>`);
+  },
+  'set-type-pick': (el) => {
     const set = currentSession().exercises[+el.dataset.i].sets[+el.dataset.j];
-    const order = Object.keys(SET_TYPES); set.type = order[(order.indexOf(set.type) + 1) % order.length];
-    save(); rerender();
+    set.type = el.dataset.t; save(); closeModal(); rerender();
   },
   'toggle-done': (el) => {
     const s = currentSession(), i = +el.dataset.i, j = +el.dataset.j, ex = s.exercises[i], set = ex.sets[j];
@@ -2266,6 +2281,8 @@ const actions = {
       // Superserie: entre ejercicios del grupo no hay descanso; el cronómetro arranca tras el último.
       const g = ssGroupOf(s, i);
       if (g && i < g.b) { toast(`Superserie: ahora ${exById(s.exercises[i + 1].exerciseId)?.name || 'el siguiente'}`); return; }
+      // Drop set: la siguiente serie va sin descanso.
+      if (ex.sets[j + 1]?.type === 'D' && !ex.sets[j + 1].done) { if (ui.rest?.sid === s.id && ui.rest.i === i && ui.rest.j === j) ui.rest = null; toast('Drop set: baja el peso y sigue sin descansar'); rerender(); return; }
       if (auto) startRestTimer(s, i);
     }
   },

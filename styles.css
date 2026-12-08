@@ -85,6 +85,12 @@ label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: 4p
 .settype { min-width: 38px; min-height: 42px; padding: 4px; font-weight: 700; font-size: .85rem; }
 .settype.C { color: var(--warn); }
 .settype.D { color: #9f8cff; }
+.settype.F { color: var(--danger); }
+.type-pick { display: grid; gap: 8px; margin-top: 10px; }
+.type-pick button { display: flex; align-items: center; gap: 12px; text-align: left; padding: 10px 12px; }
+.type-pick button.on { border-color: var(--accent); }
+.type-pick .settype { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 8px; }
+.type-pick small { display: block; margin-top: 2px; font-weight: 400; }
 .check { min-width: 42px; min-height: 42px; padding: 0; font-size: 1.1rem; }
 .check.on { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
 .prev { font-size: .8rem; color: var(--muted); margin-top: 4px; }
