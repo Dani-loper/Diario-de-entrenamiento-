@@ -994,7 +994,7 @@ const GLOSSARY = {
   athlete_share: ['Entrenador y atleta', `
     <p>Sin servidor ni cuentas: los datos viajan en un <b>archivo</b> que se envía por WhatsApp, correo o AirDrop.</p>
     <p><b>1.</b> El atleta pulsa <b>«Enviar mis datos al entrenador»</b> (Ajustes › Copia de seguridad).<br>
-    <b>2.</b> El entrenador lo abre en <b>Usuarios › Importar datos de un atleta</b>. La primera vez se crea el perfil del atleta (no lo crees a mano: así ambos quedan enlazados). Las siguientes veces se combina con él.<br>
+    <b>2.</b> El entrenador lo abre en <b>Usuarios › Importar copia o datos de un atleta</b>. La primera vez se crea el perfil del atleta (no lo crees a mano: así ambos quedan enlazados). Las siguientes veces se combina con él.<br>
     <b>3.</b> El entrenador puede preparar tablas o un mesociclo en ese perfil y pulsar <b>«Enviar datos»</b>; el atleta lo importa igual.</p>
     <p><b>Combinar</b> no borra nada: se añaden las sesiones nuevas y las del archivo sustituyen a las que tienen el mismo identificador. Lo que se borra en un móvil no se borra en el otro. Los ajustes de cada dispositivo se conservan. Antes de combinar se guarda una copia automática. Los vídeos no viajan.</p>`],
   meso: ['Mesociclo', `
@@ -1959,7 +1959,7 @@ function viewUsers() {
   let html = `<div class="row"><h1 class="spacer">Usuarios</h1><button class="primary" data-action="user-form">＋ Nuevo</button></div>
     <div class="card muted small">Cada usuario tiene sus propias sesiones, ejercicios, material y ajustes. Los perfiles se guardan <b>solo en este dispositivo</b>:
       exporta la copia de todos con regularidad en Ajustes.</div>
-    <button class="block" style="margin-bottom:12px" data-action="athlete-import">${ic('upload')} Importar datos de un atleta ${info('athlete_share')}</button>
+    <button class="block" style="margin-bottom:12px" data-action="athlete-import">${ic('upload')} Importar copia o datos de un atleta ${info('athlete_share')}</button>
     <input type="file" id="athlete-file" accept="application/json,.json" class="hidden">`;
   for (const u of list) {
     const d = u.id === profiles.active ? db : readUserData(u.id);

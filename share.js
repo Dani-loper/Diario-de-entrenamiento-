@@ -1,7 +1,7 @@
 'use strict';
 /* Intercambio entre entrenador y atleta por archivo (sin servidor).
  * - «Enviar datos» exporta un perfil (sus sesiones, catálogo, material, ajustes, mesociclos, datos diarios) y las tablas.
- * - «Importar datos de un atleta» lo combina con el perfil del mismo atleta en este dispositivo, o lo crea si no existe.
+ * - «Importar copia o datos de un atleta» lo combina con el perfil del mismo atleta en este dispositivo, o lo crea si no existe.
  *   Combinar = unir sin perder nada: se añaden las sesiones que no hay y las del archivo sustituyen a las que tienen el
  *   mismo identificador (son la versión más reciente de quien envía). Los ejercicios con el mismo nombre se unifican.
  *   Lo que se borra en un dispositivo NO se borra en el otro. Los ajustes de este dispositivo se conservan.
@@ -19,7 +19,7 @@ function exportAthlete(id) {
   const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
   showShareResult(blob, `diario-${slug(u.name)}-${todayISO()}.json`, `Datos de ${esc(u.name)} listos`,
     `<div class="muted small">${data.sessions.length} sesiones${data.mesos?.length ? ` · ${data.mesos.length} mesociclo${data.mesos.length === 1 ? '' : 's'}` : ''}${payload.templates.length ? ` · ${payload.templates.length} tablas` : ''}. Los vídeos no se incluyen.</div>
-     <div class="hint">Envíalo por WhatsApp, correo o AirDrop. En el otro móvil: Ajustes › Usuarios › <b>Importar datos de un atleta</b>.</div>`);
+     <div class="hint">Envíalo por WhatsApp, correo o AirDrop. En el otro móvil: Ajustes › Usuarios › <b>Importar copia o datos de un atleta</b>.</div>`);
 }
 
 // Une dos listas por id; los del archivo sustituyen a los locales con el mismo id.
@@ -56,6 +56,10 @@ function mergeTemplates(incoming = []) {
   return n;
 }
 function importAthlete(payload) {
+  // Una copia de seguridad completa («Guardar copia en el móvil» o la automática) también se acepta aquí:
+  // es donde se busca al cambiar de móvil o pasar de la app antigua a la de Google Play.
+  if (payload?.type === 'diario-entreno-todos') { restoreAllData(payload, 'del archivo'); return; }
+  if (payload?.sessions && payload.exercises && payload.equipment) throw new Error('Es la copia de un solo usuario. Restáurala en Ajustes › Copia de seguridad › Importar JSON.');
   if (payload?.type !== FILE_TYPE || !payload.profile?.id || !payload.data?.sessions) throw new Error('No es un archivo de datos de atleta de esta app.');
   const p = payload.profile, inc = normalize(JSON.parse(JSON.stringify(payload.data)));
   const existing = profiles.users.find((u) => u.id === p.id);

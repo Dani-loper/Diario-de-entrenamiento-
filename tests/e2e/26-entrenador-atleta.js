@@ -53,5 +53,15 @@ const assert = (c, m) => { if (!c) { console.log('FAIL:', m); process.exitCode =
   A.removeAllListeners('dialog'); A.on('dialog', (d) => { alerted = d.message(); d.accept(); });
   await importFile(A, JSON.stringify({ type: 'otra-cosa' }));
   assert(alerted.includes('No es un archivo de datos de atleta'), 'un archivo que no es de atleta se rechaza con un mensaje claro');
+  // Una copia completa también se puede restaurar desde aquí (testers que pasan de la app antigua a la de Play)
+  const full = await A.evaluate(() => JSON.stringify(backupData()));
+  alerted = '';
+  await importFile(A, full);
+  assert(alerted.startsWith('Restaurar la copia del archivo'), 'una copia completa se ofrece restaurar desde Usuarios');
+  // La copia de un solo usuario indica dónde restaurarla
+  const one = await A.evaluate(() => JSON.stringify(db));
+  alerted = '';
+  await importFile(A, one);
+  assert(alerted.includes('Ajustes › Copia de seguridad › Importar JSON'), 'la copia de un usuario dice dónde restaurarla');
   console.log('errors', errs); await b.close();
 })();
