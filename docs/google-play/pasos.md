@@ -18,6 +18,7 @@ Textos de la ficha: [ficha.md](ficha.md). Gráficos: [graficos/](graficos/) (se 
 | Campo | Respuesta |
 |---|---|
 | Nombre | Tarima: diario de fuerza |
+| Nombre del paquete (si lo pide) | `io.github.tarima_app` (permanente; es el del AAB) |
 | Idioma predeterminado | Español (España) |
 | App o juego | App |
 | Gratis o de pago | **Gratis** |
