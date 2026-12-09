@@ -1997,7 +1997,10 @@ const modal = $('#modal');
 // Aviso breve en la parte inferior (antes vivía en cloud.js).
 function toast(text) {
   let t = $('#toast');
-  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); }
+  // Con una ventana abierta, el aviso va dentro de ella: si no, queda tapado por la ventana y no se ve.
+  const host = modal.open ? modal : document.body;
+  if (t.parentNode !== host) host.appendChild(t);
   t.textContent = text; t.classList.add('show');
   clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 3500);
 }
@@ -2396,7 +2399,7 @@ const actions = {
     if (!name) return alert('Pon un nombre.');
     if (profiles.users.some((x) => norm(x.name) === norm(name) && x.id !== el.dataset.id)) return alert('Ya hay un usuario con ese nombre.');
     let extra = { fields: {}, weight: null };
-    if (window.readProfileFields) { try { extra = readProfileFields(); } catch (e) { return alert(e.message); } }
+    if (window.readProfileFields) { try { extra = readProfileFields(); } catch (e) { return profileFieldFail(e); } }
     const fields = { name, goal: $('#uf-goal').value.trim(), notes: $('#uf-notes').value.trim(), ...extra.fields };
     if (el.dataset.id) {
       Object.assign(profiles.users.find((x) => x.id === el.dataset.id), fields);

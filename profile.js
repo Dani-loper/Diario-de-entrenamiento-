@@ -19,19 +19,39 @@ function profileFieldsHTML(u = {}, { weight = false } = {}) {
   return `<div class="grid2">
       <div><label>Fecha de nacimiento</label><input type="date" id="pf-birth" value="${esc(u.birth || '')}" max="${todayISO()}"></div>
       <div><label>Sexo</label><select id="pf-sex">${Object.entries(SEX).map(([k, v]) => `<option value="${k}" ${(u.sex || '') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-      <div><label>Altura (cm)</label><input type="text" inputmode="numeric" id="pf-height" value="${u.height ?? ''}" placeholder="p. ej. 172" autocomplete="off"></div>
+      <div><label>Altura (cm)</label><input type="text" inputmode="decimal" id="pf-height" value="${u.height ?? ''}" placeholder="p. ej. 172" autocomplete="off"></div>
       ${weight ? `<div><label>Peso (kg)</label><input type="text" inputmode="decimal" id="pf-weight" value="" placeholder="p. ej. 70,5" autocomplete="off"></div>` : ''}
       <div${weight ? ' style="grid-column:1/-1"' : ''}><label>Experiencia entrenando fuerza</label><select id="pf-exp">${Object.entries(EXPERIENCE).map(([k, v]) => `<option value="${k}" ${(u.experience || '') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
     </div>`;
 }
 // Lee y valida los campos. Devuelve { fields, weight } o lanza un Error con un mensaje para el usuario.
+// El error lleva el campo (err.field) para marcarlo en rojo y llevar el cursor a él.
+function fieldError(id, msg) { const e = new Error(msg); e.field = id; return e; }
 function readProfileFields() {
+  for (const id of ['pf-birth', 'pf-height', 'pf-weight']) $('#' + id)?.classList.remove('bad');
+  document.querySelectorAll('.field-err').forEach((m) => m.remove());
   const birth = $('#pf-birth')?.value || '';
-  const height = num($('#pf-height')?.value), weight = num($('#pf-weight')?.value);
-  if (birth && (birth > todayISO() || ageOf(birth) > 110)) throw new Error('Revisa la fecha de nacimiento.');
-  if ($('#pf-height')?.value.trim() && (height == null || height < 100 || height > 250)) throw new Error('La altura debe estar entre 100 y 250 cm.');
-  if ($('#pf-weight')?.value.trim() && (weight == null || weight < 25 || weight > 300)) throw new Error('El peso debe estar entre 25 y 300 kg.');
+  let height = num($('#pf-height')?.value);
+  const weight = num($('#pf-weight')?.value);
+  // Altura en metros (1,75 o 1.75): se pasa a centímetros.
+  if (height != null && height >= 1 && height <= 2.5) { height = Math.round(height * 100); $('#pf-height').value = height; }
+  if (birth && (birth > todayISO() || ageOf(birth) > 110)) throw fieldError('pf-birth', 'Revisa la fecha de nacimiento.');
+  if ($('#pf-height')?.value.trim() && (height == null || height < 100 || height > 250)) throw fieldError('pf-height', 'Altura en centímetros, entre 100 y 250 (p. ej. 172).');
+  if ($('#pf-weight')?.value.trim() && (weight == null || weight < 25 || weight > 300)) throw fieldError('pf-weight', 'El peso debe estar entre 25 y 300 kg.');
   return { fields: { birth, sex: $('#pf-sex')?.value || '', height: height ?? null, experience: $('#pf-exp')?.value || '' }, weight };
+}
+// Marca el campo con error, lleva el cursor a él y explica el motivo justo debajo (un aviso flotante taparía el botón).
+function profileFieldFail(e) {
+  const el = e.field && $('#' + e.field);
+  if (el) {
+    el.classList.add('bad'); el.focus(); el.scrollIntoView({ block: 'center' });
+    let m = el.parentNode.querySelector('.field-err');
+    if (!m) { m = document.createElement('div'); m.className = 'field-err small'; m.setAttribute('role', 'alert'); el.after(m); }
+    m.textContent = e.message;
+    el.addEventListener('input', () => { el.classList.remove('bad'); m.remove(); }, { once: true });
+    return;
+  }
+  toast(e.message);
 }
 const saveWeight = (w) => { if (w == null) return; db.bodyweights = (db.bodyweights || []).filter((r) => r.d !== todayISO()).concat({ d: todayISO(), v: w }); };
 
@@ -67,7 +87,7 @@ Object.assign(actions, {
   'welcome-save': () => {
     const name = $('#uf-name').value.trim();
     if (!name) { $('#uf-name').classList.add('bad'); $('#uf-name').focus(); return toast('Escribe tu nombre'); }
-    let r; try { r = readProfileFields(); } catch (e) { return toast(e.message); }
+    let r; try { r = readProfileFields(); } catch (e) { return profileFieldFail(e); }
     Object.assign(activeUser(), { name, goal: $('#uf-goal').value.trim(), ...r.fields });
     saveProfiles();
     saveWeight(r.weight);
@@ -77,5 +97,5 @@ Object.assign(actions, {
   },
   'welcome-skip': () => { welcomeDone(); closeModal(); },
 });
-Object.assign(window, { profileFieldsHTML, readProfileFields, saveWeight, profileLine, ageOf });
+Object.assign(window, { profileFieldsHTML, readProfileFields, profileFieldFail, saveWeight, profileLine, ageOf });
 maybeWelcome();

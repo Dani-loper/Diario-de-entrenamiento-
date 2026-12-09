@@ -17,7 +17,15 @@ const assert = (c, m) => { if (!c) { console.log('FAIL:', m); process.exitCode =
   await p.fill('#uf-goal', 'Hipertrofia'); await p.selectOption('#pf-level', 'advanced');
   await p.fill('#pf-height', '400'); await p.click('[data-action=welcome-save]');
   assert(await p.isVisible('#modal[open] .welcome'), 'altura imposible (400 cm): no se guarda');
-  await p.fill('#pf-height', '168'); await p.click('[data-action=welcome-save]');
+  assert(await p.$eval('#pf-height', (e) => e.classList.contains('bad') && document.activeElement === e), 'marca la altura en rojo y lleva el cursor a ella');
+  assert((await p.textContent('.welcome .field-err')).includes('centímetros'), 'explica el error debajo del campo');
+  await p.fill('#uf-name', ''); await p.click('[data-action=welcome-save]');
+  assert(await p.evaluate(() => { const t = document.getElementById('toast'); return t.classList.contains('show') && t.closest('dialog') === modal; }), 'los avisos salen dentro de la ventana (antes quedaban tapados)');
+  await p.fill('#uf-name', 'Marta');
+  // Altura en metros con coma (caso real de un tester): se pasa a centímetros
+  await p.fill('#pf-height', '1,68');
+  assert(!(await p.$('.welcome .field-err')), 'al corregir el campo desaparece el error');
+  await p.click('[data-action=welcome-save]');
   const st = await p.evaluate(() => ({ u: activeUser(), bw: db.bodyweights, lvl: db.settings.level, flag: localStorage.getItem('diario-entreno.bienvenida') }));
   assert(st.u.name === 'Marta' && st.u.birth === '1994-05-10' && st.u.sex === 'f' && st.u.height === 168 && st.u.experience === 'inter' && st.u.goal === 'Hipertrofia', 'perfil guardado: Marta, 10/05/1994, mujer, 168 cm, 1-3 años, hipertrofia');
   assert(st.bw.length === 1 && st.bw[0].v === 62.5 && st.lvl === 'advanced' && st.flag === '1', 'peso 62,5 al registro de peso, modo avanzado, bienvenida marcada');
