@@ -1669,6 +1669,7 @@ function viewSettings() {
       <label>Descanso por defecto entre series (segundos)</label>
       <input type="number" inputmode="numeric" step="15" data-setting="rest" value="${db.settings.rest}">
       <div class="muted small" style="margin-top:6px">${{ auto: 'El cronómetro arranca al marcar una serie como hecha', manual: 'Al marcar una serie como hecha, aparece «Iniciar» en su fila del descanso: tócalo cuando empieces a descansar', between: 'El cronómetro arranca al marcar una serie como hecha y, al marcar la siguiente, el tiempo entre las dos se guarda solo como descanso de la primera. <b>Incluye lo que tardas en hacer la serie</b> (unos 20-60 s), así que sale algo más largo que el descanso real. Más de 20 minutos no se guarda (pausa u olvido)' }[timerMode()]}. El cronómetro hace la cuenta atrás con el descanso por defecto (0 = solo cuenta el tiempo, sin aviso). El descanso es un dato tuyo: escríbelo en el campo «Descanso» bajo cada serie, o pulsa <b>«Parar»</b> en el cronómetro y se rellenará con el tiempo transcurrido. Siempre puedes corregirlo. ${isSimple() ? '' : 'Cada ejercicio puede tener su propio descanso objetivo (botón del cronómetro en la tarjeta del ejercicio).'}</div>
+      ${window.awakeSettingsHTML ? awakeSettingsHTML() : ''}
     </div>
     ${window.closeSettingsHTML ? closeSettingsHTML() : ''}
     ${window.weightsSettingsHTML ? weightsSettingsHTML() : ''}
