@@ -377,6 +377,16 @@ function setsText(ex, sets) {
   }).join(', ');
 }
 // Ejercicio anterior (misma exerciseId) en una sesión anterior a la dada.
+// Valor sugerido para un campo vacío de una serie: el peso sugerido (y sus reps) o, si no hay, lo que hiciste en la
+// misma serie la última vez. Es el gris del campo y lo que se guarda al marcar ✓ sin escribir nada.
+function setPlaceholder(s, i, j, f, prev = previousEntry(s.exercises[i].exerciseId, s)) {
+  const set = s.exercises[i].sets[j];
+  if (set[f] != null) return null;
+  const g = (f === 'w' || f === 'reps') && window.suggestFor ? suggestFor(s, i, j) : null;
+  if (g) return f === 'w' ? g.w : g.reps;
+  const ps = prev?.entry.sets[j];
+  return ps && ps.type === set.type && ps[f] != null ? ps[f] : null;
+}
 function previousEntry(exerciseId, sess) {
   for (const s of sortedSessions()) {
     if (s.id === sess.id) continue;
@@ -1406,7 +1416,7 @@ function exerciseCard(s, ex, i) {
     rows += `<tr class="${set.done ? 'done' : ''}">
       <td><button class="settype ${set.type}${set.videoId ? ' has-video' : ''}" data-action="set-type" data-i="${i}" data-j="${j}" title="${SET_TYPES[set.type]}" aria-label="Serie ${j + 1}: ${SET_TYPES[set.type]}. Cambiar tipo">${set.type === 'E' ? j + 1 : set.type}</button></td>
       ${fields.map((f) => f === 'rpe' ? `<td>${rpeSelect(set.rpe, i, j)}</td>` : f === 'rir' ? `<td>${rirSelect(set.rir, i, j)}</td>`
-        : `<td><input type="text" inputmode="${FIELD[f].step === '1' ? 'numeric' : 'decimal'}" autocomplete="off" enterkeyhint="next" data-set="${i}:${j}:${f}" value="${decIn(set[f])}" placeholder="${f === 'w' && def.mode === 'bw' ? '+0' : (f === 'w' || f === 'reps') && window.suggestPlaceholder ? suggestPlaceholder(s, i, j, f) : ''}">${f === 'w' && j === wuJ ? `<button class="mini-wu" data-action="warmup" data-i="${i}" data-j="${j}" aria-label="Calentamiento y discos">${ic('plate')}</button>` : ''}${simple ? '' : f === 'w' && def.mode === 'wr' ? `<small class="cap" id="cap-${i}-${j}">${set.type === 'C' ? '' : pctTxt(set, ex.exerciseId)}</small>` : f === 'reps' && siMode ? `<small class="cap" id="si-${i}-${j}">${siTxt(set, def)}</small>` : ''}</td>`).join('')}
+        : `<td><input type="text" inputmode="${FIELD[f].step === '1' ? 'numeric' : 'decimal'}" autocomplete="off" enterkeyhint="next" data-set="${i}:${j}:${f}" value="${decIn(set[f])}" placeholder="${(() => { const v = setPlaceholder(s, i, j, f, prev); return v != null ? (f === 'w' && def.mode === 'bw' && v >= 0 ? '+' : '') + decIn(v) : f === 'w' && def.mode === 'bw' ? '+0' : ''; })()}">${f === 'w' && j === wuJ ? `<button class="mini-wu" data-action="warmup" data-i="${i}" data-j="${j}" aria-label="Calentamiento y discos">${ic('plate')}</button>` : ''}${simple ? '' : f === 'w' && def.mode === 'wr' ? `<small class="cap" id="cap-${i}-${j}">${set.type === 'C' ? '' : pctTxt(set, ex.exerciseId)}</small>` : f === 'reps' && siMode ? `<small class="cap" id="si-${i}-${j}">${siTxt(set, def)}</small>` : ''}</td>`).join('')}
       <td><button class="check ${set.done ? 'on' : ''}" data-action="toggle-done" data-i="${i}" data-j="${j}" aria-label="Hecha">✓</button></td>
       <td><button class="icon ghost" data-action="set-menu" data-i="${i}" data-j="${j}" aria-label="Opciones de la serie ${j + 1}: vídeo, compartir, borrar">⋯</button></td>
     </tr>${isPR ? `<tr><td></td><td colspan="${fields.length + 1}" class="pr" style="text-align:left">★ Récord: ${fmtM(est, m)} (${m.label}) ${info('pr')}</td></tr>` : ''}`;
@@ -1659,6 +1669,7 @@ function viewSettings() {
       <label>Descanso por defecto entre series (segundos)</label>
       <input type="number" inputmode="numeric" step="15" data-setting="rest" value="${db.settings.rest}">
       <div class="muted small" style="margin-top:6px">${{ auto: 'El cronómetro arranca al marcar una serie como hecha', manual: 'Al marcar una serie como hecha, aparece «Iniciar» en su fila del descanso: tócalo cuando empieces a descansar', between: 'El cronómetro arranca al marcar una serie como hecha y, al marcar la siguiente, el tiempo entre las dos se guarda solo como descanso de la primera. <b>Incluye lo que tardas en hacer la serie</b> (unos 20-60 s), así que sale algo más largo que el descanso real. Más de 20 minutos no se guarda (pausa u olvido)' }[timerMode()]}. El cronómetro hace la cuenta atrás con el descanso por defecto (0 = solo cuenta el tiempo, sin aviso). El descanso es un dato tuyo: escríbelo en el campo «Descanso» bajo cada serie, o pulsa <b>«Parar»</b> en el cronómetro y se rellenará con el tiempo transcurrido. Siempre puedes corregirlo. ${isSimple() ? '' : 'Cada ejercicio puede tener su propio descanso objetivo (botón del cronómetro en la tarjeta del ejercicio).'}</div>
+      ${window.awakeSettingsHTML ? awakeSettingsHTML() : ''}
     </div>
     ${window.closeSettingsHTML ? closeSettingsHTML() : ''}
     ${window.weightsSettingsHTML ? weightsSettingsHTML() : ''}
@@ -1997,7 +2008,10 @@ const modal = $('#modal');
 // Aviso breve en la parte inferior (antes vivía en cloud.js).
 function toast(text) {
   let t = $('#toast');
-  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); }
+  // Con una ventana abierta, el aviso va dentro de ella: si no, queda tapado por la ventana y no se ve.
+  const host = modal.open ? modal : document.body;
+  if (t.parentNode !== host) host.appendChild(t);
   t.textContent = text; t.classList.add('show');
   clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 3500);
 }
@@ -2220,7 +2234,9 @@ const actions = {
     s.exercises.push({
       id: uid(), exerciseId: el.dataset.id, notes: '',
       equipment: prev ? [...prev.entry.equipment] : [],
-      sets: prev ? prev.entry.sets.map((x) => ({ ...x, done: false, videoId: undefined, doneAt: undefined, rest: undefined })) : [{ type: 'E', w: null, reps: null, rpe: null, rir: null, done: false }],
+      // De la última vez se copia solo la estructura (nº y tipo de series); los valores salen como sugerencia en gris
+      // y se adoptan al marcar ✓ sin escribir nada.
+      sets: prev ? prev.entry.sets.map((x) => ({ type: x.type, w: null, reps: null, rpe: null, rir: null, done: false })) : [{ type: 'E', w: null, reps: null, rpe: null, rir: null, done: false }],
     });
     save(); rerender();
     setTimeout(() => document.querySelector(`[data-ex="${s.exercises.length - 1}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
@@ -2267,6 +2283,9 @@ const actions = {
     const auto = timerAuto();
     if (set.done) {
       set.doneAt = Date.now();
+      // Campos vacíos: se guarda lo que se ve en gris (peso sugerido o lo de la última vez).
+      const prevE = previousEntry(ex.exerciseId, s);
+      for (const f of (MODES[exById(ex.exerciseId)?.mode] || MODES.wr).fields) { if (set[f] == null) { const v = setPlaceholder(s, i, j, f, prevE); if (v != null) set[f] = v; } }
       // Modo «entre series»: el descanso de la serie anterior se rellena solo (incluye la ejecución de esta).
       if (timerMode() === 'between') fillRestBetween(s, i, j);
       // El cronómetro mide el descanso de ESTA serie. Si corría el de otra, se descarta sin rellenar nada
@@ -2396,7 +2415,7 @@ const actions = {
     if (!name) return alert('Pon un nombre.');
     if (profiles.users.some((x) => norm(x.name) === norm(name) && x.id !== el.dataset.id)) return alert('Ya hay un usuario con ese nombre.');
     let extra = { fields: {}, weight: null };
-    if (window.readProfileFields) { try { extra = readProfileFields(); } catch (e) { return alert(e.message); } }
+    if (window.readProfileFields) { try { extra = readProfileFields(); } catch (e) { return profileFieldFail(e); } }
     const fields = { name, goal: $('#uf-goal').value.trim(), notes: $('#uf-notes').value.trim(), ...extra.fields };
     if (el.dataset.id) {
       Object.assign(profiles.users.find((x) => x.id === el.dataset.id), fields);

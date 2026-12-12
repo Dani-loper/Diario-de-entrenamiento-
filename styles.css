@@ -86,6 +86,7 @@ label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: 4p
 .settype.C { color: var(--warn); }
 .settype.D { color: #9f8cff; }
 .settype.F { color: var(--danger); }
+.field-err { color: var(--danger); margin-top: 4px; }
 .type-pick { display: grid; gap: 8px; margin-top: 10px; }
 .type-pick button { display: flex; align-items: center; gap: 12px; text-align: left; padding: 10px 12px; }
 .type-pick button.on { border-color: var(--accent); }
